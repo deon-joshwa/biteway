@@ -56,7 +56,7 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - Next step: B11 security hardening checks (helmet/CORS/body limit already in app.js — add regression tests), final full verification, open backend PR.
 
 ### 2026-12-30 | BACKEND | branch: backend/full-run
-- PR: pending (opened immediately after the B11 commit at the end of this session)
+- PR: https://github.com/deon-joshwa/biteway/pull/3
 - Done: B11 hardening regression tests (helmet headers, CORS allow/deny origin with credentials, 100kb body limit -> 413 PAYLOAD_TOO_LARGE, malformed JSON -> 400, generic 500 without leaking internals). Final verification: server lint clean; 97 tests pass (unit + API); live server against the seeded shared Atlas DB serves restaurants (5), menus and food search, and correctly 401s unauthenticated order access. No endpoint remains `planned` in docs/api.md. Seed data unchanged since the single B01 seed run, so seed was not re-run.
 - In progress: backend/full-run complete pending PR review. Project Phase 5 continues with F09 (after this PR merges) and S04 (shared, after F09).
 - Blocked by: nothing. F09-dependent API bugfixes, if any, follow via docs/requests.md after F09 (see decisions.md B11 entry).
