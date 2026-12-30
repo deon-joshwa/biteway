@@ -33,7 +33,7 @@ Both people do these steps on their own computer.
 3. Install the GitHub CLI from https://cli.github.com.
 4. Create a GitHub account if you don't have one. Person B needs a username to give Person A.
 5. Install your coding agent (OpenCode or Antigravity). Open it once and sign in.
-6. Get a MongoDB database. The easiest option is MongoDB Atlas free tier at https://www.mongodb.com/atlas. Create a cluster, a database user, and allow your IP. Copy the connection string for later. Use the same cluster for both people, with different database names if you want separate data.
+6. Database: nothing to install. Person A creates the one shared database in Part 2 (step 1a). Person B gets the connection string from Person A.
 7. Run `gh auth login`. Choose GitHub.com, HTTPS, and log in through the browser. This is the only step that needs a browser login.
 8. Set your git identity:
    ```
@@ -51,6 +51,7 @@ Check your setup by asking your agent to run: `gh auth status` and `git config -
 Person A does this step. Person B only accepts an invitation.
 
 1. Create a folder called `BiteWay` and copy the scaffold files into it: `AGENTS.md`, `GUIDE.md`, `README.md`, `.gitignore`, `.env.example`, `.github/`, `docs/`, and `scripts/`.
+1a. Create one shared MongoDB Atlas cluster (free tier) at https://www.mongodb.com/atlas. Create a database user, allow network access, and copy the connection string. Put it in `.env` as `MONGODB_URI` (replace the user, password, and cluster in the example). Send the same string to Person B in a private message. Never put it in GitHub, a document, or the chat.
 2. Open the folder in your agent and paste this prompt:
 
    > Read AGENTS.md sections 14 and 15. Run `./scripts/bootstrap-github.sh biteway <Person B's GitHub username> private`. Show me the output. If any step warns, tell me exactly what to do in GitHub settings. Then mark S02 as done in docs/tasks.md on a branch shared/bootstrap, open a pull request, and tell me the link.
@@ -65,7 +66,7 @@ Person A does this step. Person B only accepts an invitation.
 5. Note: the S02 pull request will be reviewed by Person B under Part 4.
 
 Person B:
-1. Check your email (or GitHub notifications) for an invitation to the BiteWay repository and accept it.
+1. Check your email (or GitHub notifications) for an invitation to the BiteWay repository and accept it. Get the MongoDB connection string from Person A in a private message and put it in your `.env` as `MONGODB_URI`.
 2. Clone the repository. Paste this prompt into your agent:
 
    > Clone the GitHub repository biteway owned by <Person A's GitHub username> into this folder's parent directory, then open it. Run `git status` and show me the result.
@@ -167,6 +168,6 @@ Copy these into your agent when needed.
 - **CI fails only on the other side's files**: the pull request should not touch those files. Check `git diff --stat` and remove the change.
 - **Merge blocked**: check the pull request page. Usually one of: no approval yet, CI still running, or a branch that is behind main (rebase it).
 - **Agent ignores AGENTS.md**: start the prompt with "Read AGENTS.md first and confirm the rules you will follow." If it still ignores them, copy AGENTS.md into `.agent/rules/` in the project.
-- **Database connection fails**: check `MONGODB_URI` in `.env` and that your IP is allowed in Atlas.
+- **Database connection fails**: check that `MONGODB_URI` in `.env` matches the string Person A sent, and that your IP is allowed under Network Access in Atlas.
 
 Record any new problem and fix in `docs/dry-run.md` under "Problems found" so both agents see it.
