@@ -200,3 +200,139 @@ export async function deleteAddress(addressId) {
   saveUser(user);
   return { user: publicUser(user) };
 }
+
+// ---- Orders mocks (F06): pricing/checks mirror docs/api.md 'Placing an order' exactly ----
+const ORDERS_KEY = 'biteway_mock_orders_v1';
+const DELIVERY_FEE_PAISE = 4000;
+const FREE_DELIVERY_THRESHOLD_PAISE = 49900;
+const TAX_PERCENT = 5;
+
+function readOrders() {
+  return readJson(ORDERS_KEY, []);
+}
+function writeOrders(orders) {
+  writeJson(ORDERS_KEY, orders);
+}
+
+function computeQuote(restaurantId, items) {
+  const list = Array.isArray(items) ? items : [];
+  if (list.length === 0) throw new ApiError('CART_EMPTY', 'Your cart is empty', 400);
+  if (list.length > 30) throw new ApiError('CART_TOO_LARGE', 'Cart has more than 30 line items', 400);
+
+  const foods = list.map((i) => FOODS.find((f) => f.id === i.foodId));
+  if (foods.some((f) => !f)) throw new ApiError('FOOD_NOT_FOUND', 'A food item no longer exists', 404);
+  if (foods.some((f) => f.restaurantId !== restaurantId)) {
+    throw new ApiError('MIXED_RESTAURANTS', 'All items must belong to the same restaurant', 409);
+  }
+  const restaurant = RESTAURANTS.find((r) => r.id === restaurantId);
+  if (!restaurant) throw new ApiError('FOOD_NOT_FOUND', 'Restaurant not found', 404);
+  if (!restaurant.isOpen) throw new ApiError('RESTAURANT_CLOSED', 'This restaurant is closed', 409);
+
+  const unavailable = foods.filter((f) => !f.isAvailable).map((f) => f.name);
+  if (unavailable.length > 0) {
+    throw new ApiError('ITEM_UNAVAILABLE', 'Some items are no longer available', 409, unavailable);
+  }
+  if (list.some((i) => !Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > 10)) {
+    throw new ApiError('INVALID_QUANTITY', 'Quantities must be integers between 1 and 10', 400);
+  }
+
+  const lines = list.map((i) => {
+    const f = foods.find((x) => x.id === i.foodId);
+    return {
+      foodId: f.id,
+      name: f.name,
+      unitPrice: f.price,
+      quantity: i.quantity,
+      lineTotal: f.price * i.quantity,
+    };
+  });
+  const subtotal = lines.reduce((sum, l) => sum + l.lineTotal, 0);
+  if (subtotal < restaurant.minOrder) {
+    throw new ApiError('BELOW_MINIMUM_ORDER', `Minimum order is ${restaurant.minOrder} paise`, 409, {
+      minimumOrder: restaurant.minOrder,
+      subtotal,
+    });
+  }
+  const deliveryFee = subtotal >= FREE_DELIVERY_THRESHOLD_PAISE ? 0 : DELIVERY_FEE_PAISE;
+  const tax = Math.round((subtotal * TAX_PERCENT) / 100);
+  const discount = 0;
+  return { subtotal, deliveryFee, tax, discount, total: subtotal + deliveryFee + tax - discount, lines };
+}
+
+export async function quoteOrder(body) {
+  await delay();
+  requireUser();
+  return computeQuote(body.restaurantId, body.items);
+}
+
+export async function placeOrder(body) {
+  await delay();
+  const user = requireUser();
+  const quote = computeQuote(body.restaurantId, body.items);
+
+  const addr = body.deliveryAddress || {};
+  const phoneOk = /^[+]?[0-9\s-]{10,15}$/.test(String(body.contactPhone || '').trim());
+  const addrOk =
+    String(addr.line || '').trim().length >= 8 &&
+    String(addr.city || '').trim().length >= 2 &&
+    /^\d{6}$/.test(String(addr.pincode || '').trim());
+  if (!phoneOk || !addrOk) {
+    throw new ApiError('VALIDATION_ERROR', 'Enter a valid delivery address and phone number', 400);
+  }
+  if (body.expectedTotal !== quote.total) {
+    throw new ApiError('PRICE_CHANGED', 'The total has changed. Please confirm the new total.', 409, {
+      newTotal: quote.total,
+    });
+  }
+
+  const orders = readOrders();
+  const now = new Date();
+  const stamp = `${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+  const order = {
+    id: `665f1a2b3c4d5e6f7a8bb${String(Date.now()).slice(-6)}`,
+    orderNumber: `BW-${stamp}-${String(orders.length + 1).padStart(4, '0')}`,
+    userId: user.id,
+    restaurantId: body.restaurantId,
+    items: quote.lines,
+    deliveryAddress: {
+      line: String(addr.line).trim(),
+      city: String(addr.city).trim(),
+      pincode: String(addr.pincode).trim(),
+    },
+    contactPhone: String(body.contactPhone).trim(),
+    instructions: String(body.instructions || '').trim(),
+    paymentMethod: 'COD',
+    subtotal: quote.subtotal,
+    deliveryFee: quote.deliveryFee,
+    tax: quote.tax,
+    discount: quote.discount,
+    total: quote.total,
+    status: 'PLACED',
+    statusHistory: [{ status: 'PLACED', at: now.toISOString(), by: user.id }],
+    createdAt: now.toISOString(),
+  };
+ orders.unshift(order);
+  writeOrders(orders);
+  return { order };
+}
+
+export async function listMyOrders(params = {}) {
+  await delay();
+  const user = requireUser();
+  const mine = readOrders()
+    .filter((o) => o.userId === user.id)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  return paginate(mine, params);
+}
+
+export async function getOrder(id) {
+  await delay();
+  const user = requireUser();
+  const order = readOrders().find((o) => o.id === id);
+  if (!order) throw new ApiError('NOT_FOUND', 'Order not found', 404);
+  const isStaffForOwn = user.role === 'restaurant_staff' && user.restaurantId === order.restaurantId;
+  if (order.userId !== user.id && user.role !== 'admin' && !isStaffForOwn) {
+    throw new ApiError('FORBIDDEN', 'You cannot view this order', 403);
+  }
+  return { order };
+}

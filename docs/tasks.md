@@ -29,7 +29,7 @@ Rule of thumb: pick the lowest-numbered `todo` task for your owner whose depende
 | B06 | BACKEND | 3 | Pricing service (paise math, delivery fee, tax, minimum order) and POST /api/orders/quote; unit tests | B02 | done |
 | B07 | BACKEND | 3 | POST /api/orders with all checks in docs/api.md, PRICE_CHANGED handling; API tests for every failure code | B06, B04 | done |
 | F05 | FRONTEND | 3 | CartContext with localStorage persistence, cart page, quantity controls, mobile sticky bar | F02 | done |
-| F06 | FRONTEND | 3 | Checkout page: calls quote, places order, shows each error code clearly, confirmation page | F05, B07 | todo |
+| F06 | FRONTEND | 3 | Checkout page: calls quote, places order, shows each error code clearly, confirmation page | F05, B07 | done |
 | B08 | BACKEND | 4 | GET /api/orders/my and /:id with ownership checks; pagination; tests | B07 | done |
 | B09 | BACKEND | 4 | orderStatus.js state machine; PATCH /api/orders/:id/status; staff order list by restaurant; tests for every transition | B08 | done |
 | B10 | BACKEND | 4 | Admin endpoints: create and edit restaurants and foods, soft delete, admin order list; tests | B09 | done |
@@ -38,6 +38,7 @@ Rule of thumb: pick the lowest-numbered `todo` task for your owner whose depende
 | F09 | FRONTEND | 5 | Playwright end-to-end test: register, browse, add to cart, checkout, confirmation, history | F08 | todo |
 | B11 | BACKEND | 5 | Hardening: helmet, body size limit, CORS from .env; fix any API bugs found by F09 | F09 | done |
 | S04 | SHARED | 5 | README setup guide and final docs/api.md status update | B11, F09 | todo |
+
 
 
 

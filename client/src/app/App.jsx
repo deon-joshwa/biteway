@@ -12,6 +12,7 @@ import Login from '../pages/Login.jsx';
 import Register from '../pages/Register.jsx';
 import Profile from '../pages/Profile.jsx';
 import Cart from '../pages/Cart.jsx';
+import Checkout from '../pages/Checkout.jsx';
 
 // Placeholder routes are replaced by their real pages in F05-F08 on this branch.
 function Placeholder({ title }) {
@@ -34,7 +35,14 @@ export default function App() {
         <Route path="/restaurants/:id" element={<RestaurantDetail />} />
         <Route path="/search" element={<Search />} />
         <Route path="/cart" element={<Cart />} />
-        <Route path="/checkout" element={<Placeholder title="Checkout" />} />
+        <Route
+          path="/checkout"
+          element={
+            <ProtectedRoute>
+              <Checkout />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route

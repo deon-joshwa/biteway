@@ -66,3 +66,8 @@ Append only. Record every dependency outside AGENTS.md section 5, every deviatio
 - Decision: CartContext persists `{foodId, name, price, image, isVeg, restaurantId, restaurantName, quantity}` snapshots in localStorage (max quantity 10 per line, matching docs/api.md). Adding a food from a second restaurant is rejected in the UI with a clear-the-cart message; minimum-order and free-delivery progress use the restaurant fetched at cart page load.
 - Reason: Snapshot lines let the cart render offline/from mocks identically to the real API, and the one-restaurant rule fails fast in the UI while the server still re-validates every check at quote/place time (AGENTS.md section 2.2).
 - Affects: F05 FoodRow wiring, Cart page; F06 checkout re-quotes from food IDs only, never trusting snapshot prices.
+
+## 2026-12-30 | FRONTEND | Checkout confirms inline and re-quotes on PRICE_CHANGED
+- Decision: Successful placement shows an inline "Order placed" confirmation at /checkout (order number + cash total) and clears the cart; F07's order-detail page becomes the tracking destination. On PRICE_CHANGED the page shows the new total from error details, refreshes the quote, and only places the order after the user confirms the new total. New delivery addresses at checkout are not auto-saved (saved addresses are managed in Profile).
+- Reason: docs/api.md places the PRICE_CHANGED check last and saves nothing on mismatch; the UI must mirror that. B07 is not merged yet, so mock quote/place implements the documented check order and paise pricing exactly (delivery 4000, free at 49900+, tax 5% rounded, restaurant minimum).
+- Affects: F06 Checkout page and mock orders; F07 replaces the inline confirmation link target with order detail navigation.
