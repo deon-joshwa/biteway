@@ -36,3 +36,8 @@ Append only. Record every dependency outside AGENTS.md section 5, every deviatio
 - Decision: B11 hardening (helmet, CORS from env, 100kb body limit, generic 500s) is implemented and regression-tested in this backend run. The F09-dependent part (fixing API bugs found by the frontend Playwright test) cannot run yet: F09 executes only after this backend PR merges. Those fixes will be handled post-merge via docs/requests.md on a follow-up backend branch if F09 exposes any.
 - Reason: Single-run order in RUN_PLAN.pdf puts F09 after the backend merge; AGENTS.md section 16 keeps the backend deadline to B11 in this run.
 - Affects: B11 (marked done for hardening in this PR; F09 bugfix loop remains open until F09 runs, tracked via docs/requests.md if needed).
+
+## 2026-12-30 | FRONTEND | Mock mode is the default until BACKEND merges
+- Decision: The client defaults to mock services (`VITE_USE_MOCKS=true` in client/.env.example) because the BACKEND pull request is not yet on main. Pages call the service layer only; flipping the env flag after the backend merge switches to the real `/api` (keeping the Vite proxy), then mocks are removed in F09.
+- Reason: AGENTS.md section 16 single-run mode: FRONTEND builds against mocks until BACKEND is on main; the backend PR had not merged when frontend/full-run started, so F09 stays gated on that merge.
+- Affects: F01-F08 (all pages use services, never mocks directly); F09 switch-over.
