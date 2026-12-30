@@ -26,6 +26,14 @@ export function get(id) {
   return USE_MOCKS ? mockApi.getOrder(id) : apiRequest(`/api/orders/${id}`);
 }
 
+export function adminList(params = {}) {
+  return USE_MOCKS ? mockApi.listAdminOrders(params) : apiRequest(`/api/admin/orders${qs(params)}`);
+}
+
+export function listForRestaurant(restaurantId, params = {}) {
+  return USE_MOCKS ? mockApi.listRestaurantOrders(restaurantId, params) : apiRequest(`/api/orders/restaurant/${restaurantId}${qs(params)}`);
+}
+
 export function updateStatus(id, body) {
   return USE_MOCKS
     ? mockApi.updateOrderStatus(id, body)

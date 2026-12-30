@@ -384,3 +384,121 @@ export async function updateOrderStatus(id, body) {
   writeOrders(orders);
   return { order };
 }
+
+// ---- Admin/staff mocks (F08): edits mutate the in-memory mock catalogue for the session ----
+function requireAdmin() {
+  const user = requireUser();
+  if (user.role !== 'admin') throw new ApiError('FORBIDDEN', 'Admins only', 403);
+  return user;
+}
+function requireStaffFor(restaurantId, user) {
+  if (user.role === 'admin') return;
+  if (user.role === 'restaurant_staff' && user.restaurantId === restaurantId) return;
+  throw new ApiError('FORBIDDEN', 'Staff may only manage their own restaurant', 403);
+}
+function normalizeCuisine(cuisine) {
+  if (Array.isArray(cuisine)) return cuisine.map(String).map((s) => s.trim()).filter(Boolean);
+  return String(cuisine || '').split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+export async function createRestaurant(body) {
+  await delay();
+  requireAdmin();
+  const restaurant = {
+    id: `665f1a2b3c4d5e6f7a8b9f${String(Date.now()).slice(-4)}`,
+    name: String(body.name || '').trim(),
+    description: String(body.description || '').trim(),
+    cuisine: normalizeCuisine(body.cuisine),
+    address: String(body.address || '').trim(),
+    image: String(body.image || '').trim(),
+    rating: Number(body.rating ?? 0),
+    reviewCount: 0,
+    isOpen: body.isOpen !== false,
+    minOrder: Number(body.minOrder ?? 9900),
+  };
+  RESTAURANTS.push(restaurant);
+  return { restaurant };
+}
+
+export async function updateRestaurant(id, body) {
+  await delay();
+  const user = requireUser();
+  requireStaffFor(id, user);
+  const restaurant = RESTAURANTS.find((r) => r.id === id);
+  if (!restaurant) throw new ApiError('NOT_FOUND', 'Restaurant not found', 404);
+  for (const key of ['name', 'description', 'address', 'image']) {
+    if (body[key] !== undefined) restaurant[key] = String(body[key]).trim();
+  }
+  if (body.cuisine !== undefined) restaurant.cuisine = normalizeCuisine(body.cuisine);
+  if (body.rating !== undefined) restaurant.rating = Number(body.rating);
+  if (body.minOrder !== undefined) restaurant.minOrder = Number(body.minOrder);
+  if (body.isOpen !== undefined) restaurant.isOpen = Boolean(body.isOpen);
+  return { restaurant };
+}
+
+export async function createFood(body) {
+  await delay();
+  const user = requireUser();
+  requireStaffFor(body.restaurantId, user);
+  const foodItem = {
+    id: `665f1a2b3c4d5e6f7a8c${String(Date.now()).slice(-4)}`,
+    restaurantId: body.restaurantId,
+    name: String(body.name || '').trim(),
+    description: String(body.description || '').trim(),
+    category: String(body.category || '').trim(),
+    price: Number(body.price),
+    image: String(body.image || '').trim(),
+    isVeg: Boolean(body.isVeg),
+    isAvailable: body.isAvailable !== false,
+  };
+  FOODS.push(foodItem);
+  return { food: foodItem };
+}
+
+export async function updateFood(id, body) {
+  await delay();
+  const user = requireUser();
+  const foodItem = FOODS.find((f) => f.id === id);
+  if (!foodItem) throw new ApiError('NOT_FOUND', 'Food not found', 404);
+  requireStaffFor(foodItem.restaurantId, user);
+  for (const key of ['name', 'description', 'category', 'image']) {
+    if (body[key] !== undefined) foodItem[key] = String(body[key]).trim();
+  }
+  if (body.restaurantId !== undefined) {
+    requireStaffFor(body.restaurantId, user);
+    foodItem.restaurantId = body.restaurantId;
+  }
+  if (body.price !== undefined) foodItem.price = Number(body.price);
+  if (body.isVeg !== undefined) foodItem.isVeg = Boolean(body.isVeg);
+  if (body.isAvailable !== undefined) foodItem.isAvailable = Boolean(body.isAvailable);
+  return { food: foodItem };
+}
+
+export async function deleteFood(id) {
+  await delay();
+  const user = requireUser();
+  const foodItem = FOODS.find((f) => f.id === id);
+  if (!foodItem) throw new ApiError('NOT_FOUND', 'Food not found', 404);
+  requireStaffFor(foodItem.restaurantId, user);
+  foodItem.isAvailable = false; // soft delete keeps past orders resolvable (docs/api.md)
+  return { food: foodItem };
+}
+
+export async function listAdminOrders(params = {}) {
+  await delay();
+  requireAdmin();
+  const items = readOrders().filter((o) => !params.status || o.status === params.status);
+  items.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  return paginate(items, params);
+}
+
+export async function listRestaurantOrders(restaurantId, params = {}) {
+  await delay();
+  const user = requireUser();
+  requireStaffFor(restaurantId, user);
+  const items = readOrders().filter(
+    (o) => o.restaurantId === restaurantId && (!params.status || o.status === params.status),
+  );
+  items.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  return paginate(items, params);
+}

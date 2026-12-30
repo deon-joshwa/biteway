@@ -15,6 +15,16 @@ export function getMenu(restaurantId, params = {}) {
     : apiRequest(`/api/restaurants/${restaurantId}/menu?${new URLSearchParams(clean(params))}`);
 }
 
+export function create(body) {
+  return USE_MOCKS ? mockApi.createRestaurant(body) : apiRequest('/api/restaurants', { method: 'POST', body });
+}
+
+export function update(id, body) {
+  return USE_MOCKS
+    ? mockApi.updateRestaurant(id, body)
+    : apiRequest(`/api/restaurants/${id}`, { method: 'PATCH', body });
+}
+
 function clean(params) {
   const out = {};
   for (const [k, v] of Object.entries(params)) {

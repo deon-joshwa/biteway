@@ -15,6 +15,7 @@ import Cart from '../pages/Cart.jsx';
 import Checkout from '../pages/Checkout.jsx';
 import Orders from '../pages/Orders.jsx';
 import OrderDetail from '../pages/OrderDetail.jsx';
+import Admin from '../pages/Admin.jsx';
 
 // Placeholder routes are replaced by their real pages in F05-F08 on this branch.
 function Placeholder({ title }) {
@@ -71,7 +72,14 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        <Route path="/admin" element={<Placeholder title="Admin" />} />
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute>
+              <Admin />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<Placeholder title="Page not found" />} />
       </Routes>
         <StickyCartBar />

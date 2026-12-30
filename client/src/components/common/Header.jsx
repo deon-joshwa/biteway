@@ -28,6 +28,7 @@ export default function Header() {
         <nav className="main-nav" aria-label="Account">
           {user ? (
             <>
+              {user.role === 'admin' || user.role === 'restaurant_staff' ? <NavLink to="/admin">Admin</NavLink> : null}
               <NavLink to="/profile">{user.name}</NavLink>
               <button
                 type="button"

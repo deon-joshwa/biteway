@@ -76,3 +76,8 @@ Append only. Record every dependency outside AGENTS.md section 5, every deviatio
 - Decision: Checkout navigates to /orders/:id with a placed flag, and OrderDetail doubles as the confirmation page. useOrderPolling refetches every 30 seconds only while the order is non-terminal and clears its interval permanently on DELIVERED/CANCELLED (interval is injectable for tests). Customers see a cancel action only from PLACED; staff/admin use the same PATCH status endpoint.
 - Reason: docs/api.md requires order detail polling every 30 seconds while non-terminal and stopping on terminal states; one detail page avoids a throwaway confirmation screen.
 - Affects: F07 Orders/OrderDetail, hooks/useOrderPolling, Checkout navigation; F08 board reuses the same status endpoint.
+
+## 2026-12-30 | FRONTEND | Admin edits are session-only in mock mode; staff scope is own restaurant
+- Decision: In mock mode, restaurant/food admin edits mutate the in-memory mock catalogue for the current browser session (reload resets them); orders placed in the same browser persist in localStorage and appear on the board. The Admin page gates by role: customers see a forbidden panel, restaurant_staff only sees/edits their own restaurant, its foods, and its orders, and only admins create restaurants or use the all-orders endpoint. Status changes offer only server-valid next states (src/utils/orderStatus.js mirrors docs/api.md; admin may cancel any non-terminal order).
+- Reason: Matches docs/api.md admin endpoints and AGENTS.md section 8 staff scoping until B09/B10 merge; the real API enforces the same rules server-side at switch-over.
+- Affects: F08 Admin page, restaurantApi/foodApi/orderApi admin functions, mockApi admin section.
