@@ -13,7 +13,7 @@ Rule of thumb: pick the lowest-numbered `todo` task for your owner whose depende
 | ID | Owner | Phase | Task | Depends on | Status |
 |---|---|---|---|---|---|
 | S01 | SHARED | 0 | Repository scaffold, .gitignore, .env.example, README stub, CI workflow | none | done |
-| S02 | SHARED | 0 | Run scripts/bootstrap-github.sh: create repo, invite partner, apply branch protection | S01 | todo |
+| S02 | SHARED | 0 | Run scripts/bootstrap-github.sh: create repo, invite partner, apply branch protection | S01 | done |
 | S03 | SHARED | 0 | Week 0 dry run (docs/dry-run.md) | S02 | todo |
 | B00 | BACKEND | 0 | Express skeleton: app.js, server.js, env config, MongoDB connection, Jest and Supertest set up, `npm run dev` root script | S03 | todo |
 | F00 | FRONTEND | 0 | Vite React skeleton: router, page shell, tokens.css, global.css, Google fonts, Vitest set up, Vite proxy for /api to the server | S03 | todo |
