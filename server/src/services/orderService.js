@@ -194,4 +194,42 @@ async function createOrder(user, payload) {
   throw lastError;
 }
 
-module.exports = { resolveCart, buildQuote, serializeOrder, createOrder };
+function assertCanViewOrder(user, order) {
+  if (user.role === 'admin') return;
+  if (user.role === 'customer' && String(order.userId) === String(user._id)) return;
+  if (
+    user.role === 'restaurant_staff' &&
+    user.restaurantId &&
+    String(order.restaurantId) === String(user.restaurantId)
+  ) {
+    return;
+  }
+  throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to view this order.');
+}
+
+async function getOrderForUser(user, orderId) {
+  const order = await Order.findById(orderId);
+  if (!order) {
+    throw new ApiError(404, 'NOT_FOUND', 'Order not found.');
+  }
+  assertCanViewOrder(user, order);
+  return order;
+}
+
+async function listMyOrders(user, { page, limit }) {
+  const filter = { userId: user._id };
+  const [docs, total] = await Promise.all([
+    Order.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    Order.countDocuments(filter),
+  ]);
+  return { data: docs.map(serializeOrder), page, limit, total };
+}
+
+module.exports = {
+  resolveCart,
+  buildQuote,
+  serializeOrder,
+  createOrder,
+  getOrderForUser,
+  listMyOrders,
+};

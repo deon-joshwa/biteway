@@ -162,8 +162,8 @@ Route order matters in Express. Register these before `GET /api/orders/:id`, or 
 |---|---|---|---|---|---|
 | POST | `/api/orders/quote` | Customer | `{ restaurantId, items: [{ foodId, quantity }] }` | 200 `{ subtotal, deliveryFee, tax, discount, total, lines: [...] }`, no save | implemented |
 | POST | `/api/orders` | Customer | `{ restaurantId, items, deliveryAddress, contactPhone, instructions?, expectedTotal }` | 201 `{ order }` | implemented |
-| GET | `/api/orders/my` | Customer | `page`, `limit` | 200 paginated orders, newest first | planned |
-| GET | `/api/orders/:id` | Owner, Staff for own restaurant, or Admin | none | 200 `{ order }` | planned |
+| GET | `/api/orders/my` | Customer | `page`, `limit` | 200 paginated orders, newest first | implemented |
+| GET | `/api/orders/:id` | Owner, Staff for own restaurant, or Admin | none | 200 `{ order }` | implemented |
 | GET | `/api/orders/restaurant/:restaurantId` | Staff for own restaurant, or Admin | `status`, `page`, `limit` | 200 paginated orders | planned |
 | PATCH | `/api/orders/:id/status` | Staff for own restaurant, or Admin | `{ status }` | 200 `{ order }` | planned |
 | GET | `/api/admin/orders` | Admin | `status`, `from`, `to`, `page`, `limit` | 200 paginated orders | planned |

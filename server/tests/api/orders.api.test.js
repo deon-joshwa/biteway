@@ -72,6 +72,51 @@ async function roleCookie(role, restaurantId = null) {
   return `token=${signToken(user)}`;
 }
 
+async function makeDirectUser(role = 'customer', restaurantId = null) {
+  counter += 1;
+  return User.create({
+    name: `Direct ${role}`,
+    email: `direct-${role}-${counter}@example.com`,
+    passwordHash: 'not-used-for-token-tests',
+    phone: '9876543210',
+    role,
+    restaurantId,
+  });
+}
+
+function cookieFor(user) {
+  return `token=${signToken(user)}`;
+}
+
+let orderCounter = 0;
+async function makeOrder({ user, restaurant, status = 'PLACED', food = null }) {
+  orderCounter += 1;
+  const itemFood = food || dosa;
+  return Order.create({
+    orderNumber: `BW-TEST-${String(orderCounter).padStart(4, '0')}`,
+    userId: user._id,
+    restaurantId: restaurant._id,
+    items: [{
+      foodId: itemFood._id,
+      name: itemFood.name,
+      unitPrice: itemFood.price,
+      quantity: 1,
+      lineTotal: itemFood.price,
+    }],
+    deliveryAddress: { line: '12 Lalbagh Road', city: 'Mangaluru', pincode: '575003' },
+    contactPhone: '9876543210',
+    instructions: '',
+    paymentMethod: 'COD',
+    subtotal: itemFood.price,
+    deliveryFee: 4000,
+    tax: Math.round(itemFood.price * 0.05),
+    discount: 0,
+    total: itemFood.price + 4000 + Math.round(itemFood.price * 0.05),
+    status,
+    statusHistory: [{ status, at: new Date(), by: user._id }],
+  });
+}
+
 beforeAll(async () => {
   await connectTestDb();
 });
@@ -299,5 +344,95 @@ describe('POST /api/orders', () => {
       .send(validPayload());
     expect(staffRes.status).toBe(403);
     expect(staffRes.body.error.code).toBe('FORBIDDEN');
+  });
+});
+
+describe('GET /api/orders/my and GET /api/orders/:id', () => {
+  it('lists only the customer own orders, newest first, paginated', async () => {
+    const me = await makeDirectUser('customer');
+    const other = await makeDirectUser('customer');
+    const first = await makeOrder({ user: me, restaurant: openRest });
+    const second = await makeOrder({ user: me, restaurant: openRest });
+    const third = await makeOrder({ user: me, restaurant: openRest });
+    await makeOrder({ user: other, restaurant: openRest });
+
+    const page1 = await request(app)
+      .get('/api/orders/my?limit=2&page=1')
+      .set('Cookie', cookieFor(me));
+    expect(page1.status).toBe(200);
+    expect(page1.body.total).toBe(3);
+    expect(page1.body.data.map((o) => o.id)).toEqual([String(third._id), String(second._id)]);
+    expect(first).toBeTruthy();
+
+    const page2 = await request(app)
+      .get('/api/orders/my?limit=2&page=2')
+      .set('Cookie', cookieFor(me));
+    expect(page2.body.data.map((o) => o.id)).toEqual([String(first._id)]);
+  });
+
+  it('does not treat /my as an order id (route order)', async () => {
+    const me = await makeDirectUser('customer');
+    const res = await request(app).get('/api/orders/my').set('Cookie', cookieFor(me));
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual([]);
+  });
+
+  it('requires customer role for /my', async () => {
+    const staff = await makeDirectUser('restaurant_staff', openRest._id);
+    const res = await request(app).get('/api/orders/my').set('Cookie', cookieFor(staff));
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('returns the owner an order with its original snapshot after a price edit', async () => {
+    const me = await makeDirectUser('customer');
+    const order = await makeOrder({ user: me, restaurant: openRest });
+    await Food.findByIdAndUpdate(dosa._id, { price: 9999 });
+
+    const res = await request(app).get(`/api/orders/${order._id}`).set('Cookie', cookieFor(me));
+    expect(res.status).toBe(200);
+    expect(res.body.order.items[0].unitPrice).toBe(6000);
+    expect(res.body.order.items[0].name).toBe('Neer Dosa');
+  });
+
+  it('forbids another customer, staff of another restaurant; allows own staff and admin', async () => {
+    const owner = await makeDirectUser('customer');
+    const otherCustomer = await makeDirectUser('customer');
+    const ownStaff = await makeDirectUser('restaurant_staff', openRest._id);
+    const otherStaff = await makeDirectUser('restaurant_staff', otherRest._id);
+    const admin = await makeDirectUser('admin');
+    const order = await makeOrder({ user: owner, restaurant: openRest });
+
+    const byOtherCustomer = await request(app).get(`/api/orders/${order._id}`).set('Cookie', cookieFor(otherCustomer));
+    expect(byOtherCustomer.status).toBe(403);
+    expect(byOtherCustomer.body.error.code).toBe('FORBIDDEN');
+
+    const byOtherStaff = await request(app).get(`/api/orders/${order._id}`).set('Cookie', cookieFor(otherStaff));
+    expect(byOtherStaff.status).toBe(403);
+
+    const byOwnStaff = await request(app).get(`/api/orders/${order._id}`).set('Cookie', cookieFor(ownStaff));
+    expect(byOwnStaff.status).toBe(200);
+
+    const byAdmin = await request(app).get(`/api/orders/${order._id}`).set('Cookie', cookieFor(admin));
+    expect(byAdmin.status).toBe(200);
+  });
+
+  it('returns 404 for a missing order and 400 for a malformed id', async () => {
+    const me = await makeDirectUser('customer');
+    const missing = await request(app)
+      .get(`/api/orders/${new mongoose.Types.ObjectId()}`)
+      .set('Cookie', cookieFor(me));
+    expect(missing.status).toBe(404);
+    expect(missing.body.error.code).toBe('NOT_FOUND');
+
+    const malformed = await request(app).get('/api/orders/not-an-id').set('Cookie', cookieFor(me));
+    expect(malformed.status).toBe(400);
+    expect(malformed.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('requires authentication', async () => {
+    const res = await request(app).get('/api/orders/my');
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHENTICATED');
   });
 });

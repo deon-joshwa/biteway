@@ -18,4 +18,22 @@ async function createOrder(req, res, next) {
   }
 }
 
-module.exports = { quote, createOrder };
+async function listMyOrders(req, res, next) {
+  try {
+    const result = await orderService.listMyOrders(req.user, req.validatedQuery);
+    return res.json(result);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function getOrder(req, res, next) {
+  try {
+    const order = await orderService.getOrderForUser(req.user, req.validatedParams.id);
+    return res.json({ order: orderService.serializeOrder(order) });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+module.exports = { quote, createOrder, listMyOrders, getOrder };
