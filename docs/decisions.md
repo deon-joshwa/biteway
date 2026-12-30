@@ -56,3 +56,8 @@ Append only. Record every dependency outside AGENTS.md section 5, every deviatio
 - Decision: Phase screenshots are taken with Playwright at 375px and 1280px viewports (plus a scrollWidth overflow check). Edge headless `--window-size=375` was rejected for this: its minimum window width crops the page and falsely suggested horizontal overflow that Playwright emulation shows does not exist.
 - Reason: AGENTS.md section 9 requires Playwright screenshots at 375px and 1280px; correct mobile emulation matters more than the tool used to discover the artefact. Five mock image URLs that returned 404 were replaced with verified-working Unsplash IDs found in the same review.
 - Affects: Verification loop for F01-F08; F09 Playwright e2e setup.
+
+## 2026-12-30 | FRONTEND | Mock auth persists demo session in localStorage
+- Decision: Mock register/login/profile/address state persists in localStorage (registered users, demo-user overrides, session email) behind the same authApi signatures as the real cookie endpoints; demo accounts (customer/staff/admin) are shown on the mock login page. Login failure uses one identical message for unknown email and wrong password, per docs/api.md.
+- Reason: F04 needs refresh-stable profile/address behaviour against mocks until B04/B05 merge, without changing any page code at the F09 switch-over.
+- Affects: F04 pages/context; real API replaces exactly these service functions in F09, mock storage is removed.

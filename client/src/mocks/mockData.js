@@ -135,5 +135,41 @@ export const FOODS = [
   food(R.udupi, 'Holige Payasam', 'Dessert', 7000, true, img('photo-1488477181946-6428a0291777')),
 ];
 
+// Demo accounts exist only in mock mode (shown on the login page). Never real credentials.
+export const DEMO_USERS = [
+  {
+    id: '665f1a2b3c4d5e6f7a8b9e01',
+    name: 'Asha Rao',
+    email: 'customer@example.com',
+    password: 'password123',
+    phone: '9876543210',
+    role: 'customer',
+    restaurantId: null,
+    addresses: [
+      { id: '665f1a2b3c4d5e6f7aace01', label: 'Home', line: '12 Lalbagh Road', city: 'Mangaluru', pincode: '575003' },
+    ],
+  },
+  {
+    id: '665f1a2b3c4d5e6f7a8b9e02',
+    name: 'Admin A',
+    email: 'admin@example.com',
+    password: 'password123',
+    phone: '9876543211',
+    role: 'admin',
+    restaurantId: null,
+    addresses: [],
+  },
+  {
+    id: '665f1a2b3c4d5e6f7a8b9e03',
+    name: 'Staff S',
+    email: 'staff@example.com',
+    password: 'password123',
+    phone: '9876543212',
+    role: 'restaurant_staff',
+    restaurantId: RESTAURANTS[0].id,
+    addresses: [],
+  },
+];
+
 export const CUISINES = [...new Set(RESTAURANTS.flatMap((r) => r.cuisine))];
 export const CATEGORIES = [...new Set(FOODS.map((f) => f.category))];
