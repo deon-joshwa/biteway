@@ -31,3 +31,8 @@ Append only. Record every dependency outside AGENTS.md section 5, every deviatio
 - Decision: PATCH /api/orders/:id/status accepts any authenticated user; the service layer then checks ownership/restaurant scope (403 FORBIDDEN), then graph validity (409 INVALID_TRANSITION), then actor permission for that graph-valid transition (403 FORBIDDEN). Actor matrix: customer cancels own PLACED only; staff moves forward and cancels from PLACED/CONFIRMED; admin moves forward and cancels from any non-terminal state. DELIVERED and CANCELLED are terminal for everyone.
 - Reason: AGENTS.md section 7 grants customers a PLACED cancel and admins cancel from any non-terminal state, while the api.md endpoint row lists staff/admin as the primary actors; the service-layer split keeps invalid-state (409) distinct from role-insufficient (403) outcomes.
 - Affects: B09 PATCH status; FRONTEND staff board and customer cancel button should rely on status + role, expecting 403 for role-insufficient transitions and 409 for impossible ones.
+
+## 2026-12-30 | BACKEND | B11 hardening scope in the single run
+- Decision: B11 hardening (helmet, CORS from env, 100kb body limit, generic 500s) is implemented and regression-tested in this backend run. The F09-dependent part (fixing API bugs found by the frontend Playwright test) cannot run yet: F09 executes only after this backend PR merges. Those fixes will be handled post-merge via docs/requests.md on a follow-up backend branch if F09 exposes any.
+- Reason: Single-run order in RUN_PLAN.pdf puts F09 after the backend merge; AGENTS.md section 16 keeps the backend deadline to B11 in this run.
+- Affects: B11 (marked done for hardening in this PR; F09 bugfix loop remains open until F09 runs, tracked via docs/requests.md if needed).
