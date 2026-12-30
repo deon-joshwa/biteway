@@ -21,7 +21,7 @@ Rule of thumb: pick the lowest-numbered `todo` task for your owner whose depende
 | B02 | BACKEND | 1 | GET /api/restaurants, /:id, /:id/menu with filters and pagination; API tests | B01 | done |
 | B03 | BACKEND | 1 | GET /api/foods search with filters; API tests | B01 | done |
 | F01 | FRONTEND | 1 | Home page: search field, cuisine chips, restaurant cards, loading and empty states (uses mocks from docs/api.md until B02 merges) | F00 | done |
-| F02 | FRONTEND | 1 | Restaurant detail and menu: closed badge, veg markers, availability, add-to-cart button placeholder | F01 | todo |
+| F02 | FRONTEND | 1 | Restaurant detail and menu: closed badge, veg markers, availability, add-to-cart button placeholder | F01 | done |
 | F03 | FRONTEND | 1 | Search results page with category, veg, and price filters | F01 | todo |
 | B04 | BACKEND | 2 | User model, register, login, logout, /me, profile update; bcrypt, JWT cookie, rate limit on login; tests | B00 | done |
 | B05 | BACKEND | 2 | Saved address endpoints (max 5); tests | B04 | done |

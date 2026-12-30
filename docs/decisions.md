@@ -46,3 +46,8 @@ Append only. Record every dependency outside AGENTS.md section 5, every deviatio
 - Decision: Mock data mirrors docs/api.md object shapes exactly (5 restaurants, 40 foods, integer paise) and uses Unsplash food photo URLs as `image` values, so pages render identically against mocks and the real API.
 - Reason: The FRONTEND builds against mocks until B02/B03 merge (AGENTS.md section 14.9); identical shapes make the F09 switch a flag flip, not a rewrite.
 - Affects: F01-F03 pages and components; removed with mocks in F09.
+
+## 2026-12-30 | FRONTEND | Menu filters go through the restaurant menu endpoint
+- Decision: RestaurantDetail loads categories from one unfiltered menu call, then refetches through `GET /api/restaurants/:id/menu` with `category`/`veg` query params (docs/api.md) whenever filters change. Closed restaurants still show the menu with ordering disabled.
+- Reason: Keeps the client honest to the B02 contract while F02 ships the add-to-cart button as a placeholder (real cart is F05).
+- Affects: F02 page; FoodRow gains real cart wiring in F05.

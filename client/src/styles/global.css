@@ -189,6 +189,13 @@ img { display: block; max-width: 100%; }
 .badge.price { background: var(--saffron-tint); color: var(--ink); }
 .badge.veg { background: var(--leaf-tint); color: var(--leaf-dark); }
 .badge.nonveg { background: var(--chili-tint); color: var(--chili); }
+.veg-mark, .nonveg-mark {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; flex: none; background: var(--white);
+  font-size: 10px; line-height: 1;
+}
+.veg-mark { border: 2px solid var(--leaf); color: var(--leaf); }
+.nonveg-mark { border: 2px solid var(--chili); color: var(--chili); }
 
 /* Food rows */
 .food-list { display: grid; gap: 12px; }
