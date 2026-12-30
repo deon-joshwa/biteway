@@ -2,14 +2,17 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import RestaurantDetail from '../src/pages/RestaurantDetail.jsx';
+import { CartProvider } from '../src/context/CartContext.jsx';
 import { RESTAURANTS } from '../src/mocks/mockData.js';
 
 function renderDetail(id) {
   return render(
     <MemoryRouter initialEntries={[`/restaurants/${id}`]}>
-      <Routes>
-        <Route path="/restaurants/:id" element={<RestaurantDetail />} />
-      </Routes>
+      <CartProvider>
+        <Routes>
+          <Route path="/restaurants/:id" element={<RestaurantDetail />} />
+        </Routes>
+      </CartProvider>
     </MemoryRouter>,
   );
 }

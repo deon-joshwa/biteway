@@ -1,8 +1,10 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useCart } from '../../context/CartContext.jsx';
 
 export default function Header() {
   const { user, logout } = useAuth();
+  const { count } = useCart();
   const navigate = useNavigate();
   return (
     <header className="site-header">
@@ -17,8 +19,9 @@ export default function Header() {
           <NavLink to="/restaurants">Restaurants</NavLink>
           <NavLink to="/search">Search</NavLink>
           <NavLink to="/orders">Orders</NavLink>
-          <NavLink to="/cart">
-            Cart{/* cart count badge is added by F05 */}
+          <NavLink to="/cart" className="cart-link">
+            Cart
+            {count > 0 ? <span className="cart-badge">{count}</span> : null}
           </NavLink>
         </nav>
         <div className="header-spacer" />

@@ -127,7 +127,7 @@ export default function RestaurantDetail() {
       ) : (
         <div className="food-list">
           {foods.map((f) => (
-            <FoodRow key={f.id} food={f} orderingDisabled={!restaurant.isOpen} />
+            <FoodRow key={f.id} food={f} restaurantName={restaurant.name} orderingDisabled={!restaurant.isOpen} />
           ))}
         </div>
       )}

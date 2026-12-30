@@ -1,6 +1,8 @@
 import { Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext.jsx';
+import { CartProvider } from '../context/CartContext.jsx';
 import Header from '../components/common/Header.jsx';
+import StickyCartBar from '../components/cart/StickyCartBar.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
 import Home from '../pages/Home.jsx';
 import Restaurants from '../pages/Restaurants.jsx';
@@ -9,6 +11,7 @@ import Search from '../pages/Search.jsx';
 import Login from '../pages/Login.jsx';
 import Register from '../pages/Register.jsx';
 import Profile from '../pages/Profile.jsx';
+import Cart from '../pages/Cart.jsx';
 
 // Placeholder routes are replaced by their real pages in F05-F08 on this branch.
 function Placeholder({ title }) {
@@ -23,13 +26,14 @@ function Placeholder({ title }) {
 export default function App() {
   return (
     <AuthProvider>
-      <Header />
+      <CartProvider>
+        <Header />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/restaurants" element={<Restaurants />} />
         <Route path="/restaurants/:id" element={<RestaurantDetail />} />
         <Route path="/search" element={<Search />} />
-        <Route path="/cart" element={<Placeholder title="Cart" />} />
+        <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<Placeholder title="Checkout" />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -60,7 +64,9 @@ export default function App() {
         <Route path="/admin" element={<Placeholder title="Admin" />} />
         <Route path="*" element={<Placeholder title="Page not found" />} />
       </Routes>
-      <footer className="site-footer">BiteWay — cash on delivery. Prices include tax shown at checkout.</footer>
+        <StickyCartBar />
+        <footer className="site-footer">BiteWay — cash on delivery. Prices include tax shown at checkout.</footer>
+      </CartProvider>
     </AuthProvider>
   );
 }

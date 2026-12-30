@@ -61,3 +61,8 @@ Append only. Record every dependency outside AGENTS.md section 5, every deviatio
 - Decision: Mock register/login/profile/address state persists in localStorage (registered users, demo-user overrides, session email) behind the same authApi signatures as the real cookie endpoints; demo accounts (customer/staff/admin) are shown on the mock login page. Login failure uses one identical message for unknown email and wrong password, per docs/api.md.
 - Reason: F04 needs refresh-stable profile/address behaviour against mocks until B04/B05 merge, without changing any page code at the F09 switch-over.
 - Affects: F04 pages/context; real API replaces exactly these service functions in F09, mock storage is removed.
+
+## 2026-12-30 | FRONTEND | Cart stores food snapshots and enforces one restaurant
+- Decision: CartContext persists `{foodId, name, price, image, isVeg, restaurantId, restaurantName, quantity}` snapshots in localStorage (max quantity 10 per line, matching docs/api.md). Adding a food from a second restaurant is rejected in the UI with a clear-the-cart message; minimum-order and free-delivery progress use the restaurant fetched at cart page load.
+- Reason: Snapshot lines let the cart render offline/from mocks identically to the real API, and the one-restaurant rule fails fast in the UI while the server still re-validates every check at quote/place time (AGENTS.md section 2.2).
+- Affects: F05 FoodRow wiring, Cart page; F06 checkout re-quotes from food IDs only, never trusting snapshot prices.
