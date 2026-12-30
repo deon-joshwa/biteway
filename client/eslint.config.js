@@ -7,7 +7,7 @@ export default [
   { ignores: ['dist', 'node_modules'] },
   js.configs.recommended,
   {
-    files: ['src/**/*.{js,jsx}', 'tests/**/*.js', '*.js'],
+    files: ['src/**/*.{js,jsx}', 'tests/**/*.{js,jsx}', '*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

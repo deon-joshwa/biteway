@@ -41,3 +41,8 @@ Append only. Record every dependency outside AGENTS.md section 5, every deviatio
 - Decision: The client defaults to mock services (`VITE_USE_MOCKS=true` in client/.env.example) because the BACKEND pull request is not yet on main. Pages call the service layer only; flipping the env flag after the backend merge switches to the real `/api` (keeping the Vite proxy), then mocks are removed in F09.
 - Reason: AGENTS.md section 16 single-run mode: FRONTEND builds against mocks until BACKEND is on main; the backend PR had not merged when frontend/full-run started, so F09 stays gated on that merge.
 - Affects: F01-F08 (all pages use services, never mocks directly); F09 switch-over.
+
+## 2026-12-30 | FRONTEND | Mock catalogue shape and demo images
+- Decision: Mock data mirrors docs/api.md object shapes exactly (5 restaurants, 40 foods, integer paise) and uses Unsplash food photo URLs as `image` values, so pages render identically against mocks and the real API.
+- Reason: The FRONTEND builds against mocks until B02/B03 merge (AGENTS.md section 14.9); identical shapes make the F09 switch a flag flip, not a rewrite.
+- Affects: F01-F03 pages and components; removed with mocks in F09.
