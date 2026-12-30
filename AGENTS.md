@@ -128,7 +128,7 @@ Do not report a task complete until all of these have been run and their results
 5. For any UI change, take screenshots at 375 px and 1280 px width using Playwright, look at them, and fix visible problems before moving on. Check: text overflow, broken images, empty-state text, focus outline on keyboard tab, button contrast, and that the layout does not break at 375 px.
 6. Update `docs/progress.md` with what was done and what was verified.
 
-Use `npm run test:e2e` once the checkout flow exists. The end-to-end test runs: register, browse, add to cart, checkout, see confirmation, see the order in history.
+Use `npm run test:e2e` once the checkout flow exists. The end-to-end test runs: register, browse, add to cart, checkout, see confirmation, see the order in history. It uses its own database, `biteway_e2e`, never the shared `biteway` database. Before it runs, it resets and seeds `biteway_e2e`, so it passes on any machine and never changes the shared data.
 
 ## 10. Definition of done (MVP)
 
@@ -409,5 +409,6 @@ Use this mode when both people finish the project in one run, not across multipl
 - The frontend builds against mocks until the backend pull request is on `main`. Then it switches to the real API and finishes F09.
 - Agents never merge their own pull requests and never push to `main`. The human reviewer approves and merges, as in 14.6.
 - Daily rebasing in 14.4 is replaced by one rebase on `origin/main` before the final pull request.
+- There is one shared database (`biteway`, MongoDB Atlas). Only BACKEND runs `npm run seed` in `server/`: once after B01, and again only if the seed data changes. FRONTEND does not seed. The end-to-end test uses `biteway_e2e` (see section 9).
 
 Everything else in this file still applies, including the verification loop (section 9), the API contract (14.9), the task board rules (section 15), and the forbidden commands (14.7).
