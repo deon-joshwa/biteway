@@ -2,6 +2,7 @@ import { NavLink, Route, Routes } from 'react-router-dom';
 import Home from '../pages/Home.jsx';
 import Restaurants from '../pages/Restaurants.jsx';
 import RestaurantDetail from '../pages/RestaurantDetail.jsx';
+import Search from '../pages/Search.jsx';
 
 // F00 shell: page routes are filled in by F01-F08 on this branch.
 function Placeholder({ title }) {
@@ -35,7 +36,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/restaurants" element={<Restaurants />} />
         <Route path="/restaurants/:id" element={<RestaurantDetail />} />
-        <Route path="/search" element={<Placeholder title="Search food" />} />
+        <Route path="/search" element={<Search />} />
         <Route path="/cart" element={<Placeholder title="Cart" />} />
         <Route path="/checkout" element={<Placeholder title="Checkout" />} />
         <Route path="/login" element={<Placeholder title="Login" />} />

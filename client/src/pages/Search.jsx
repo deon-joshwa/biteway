@@ -1,0 +1,160 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import FoodRow from '../components/food/FoodRow.jsx';
+import { EmptyState, ErrorState, Loading } from '../components/common/States.jsx';
+import { searchFoods } from '../services/foodApi.js';
+import { toApiError } from '../utils/apiError.js';
+
+export default function Search() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const q = searchParams.get('q') || '';
+  const category = searchParams.get('category') || '';
+  const veg = searchParams.get('veg') || '';
+  const minPriceRupees = searchParams.get('minPrice') || '';
+  const maxPriceRupees = searchParams.get('maxPrice') || '';
+
+  const [results, setResults] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [status, setStatus] = useState('loading');
+  const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const all = await searchFoods({ limit: 50 });
+        if (!cancelled) setCategories([...new Set((all.data || []).map((f) => f.category))]);
+      } catch {
+        /* categories are a filter nicety; the main search below surfaces errors */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const load = useCallback(async () => {
+    setStatus('loading');
+    try {
+      const res = await searchFoods({
+        q,
+        category,
+        veg: veg === 'true',
+        minPrice: minPriceRupees ? Math.round(Number(minPriceRupees) * 100) : undefined,
+        maxPrice: maxPriceRupees ? Math.round(Number(maxPriceRupees) * 100) : undefined,
+        limit: 50,
+      });
+      setResults(res.data || []);
+      setStatus('ready');
+    } catch (e) {
+      setError(toApiError(e).message);
+      setStatus('error');
+    }
+  }, [q, category, veg, minPriceRupees, maxPriceRupees]);
+
+  useEffect(() => {
+    load();
+  }, [load, reloadKey]);
+
+  const update = (patch) => {
+    const next = new URLSearchParams(searchParams);
+    for (const [k, v] of Object.entries(patch)) {
+      if (v !== '' && v != null) next.set(k, String(v));
+      else next.delete(k);
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  return (
+    <main className="page">
+      <h1>Search food</h1>
+      <p className="muted">Dishes from every restaurant. Filters combine: category, veg, and price in rupees.</p>
+
+      <div className="filters" aria-label="Search filters">
+        <div className="field">
+          <label htmlFor="search-q">Dish</label>
+          <input
+            id="search-q"
+            type="search"
+            value={q}
+            placeholder="Biryani, dosa, salad…"
+            onChange={(e) => update({ q: e.target.value })}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="search-category">Category</label>
+          <select id="search-category" value={category} onChange={(e) => update({ category: e.target.value })}>
+            <option value="">All categories</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="search-veg">Diet</label>
+          <select id="search-veg" value={veg} onChange={(e) => update({ veg: e.target.value })}>
+            <option value="">Veg and non-veg</option>
+            <option value="true">Vegetarian only</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="search-max">Max price (₹)</label>
+          <input
+            id="search-max"
+            type="number"
+            min="0"
+            step="1"
+            inputMode="numeric"
+            value={maxPriceRupees}
+            placeholder="Any"
+            onChange={(e) => update({ maxPrice: e.target.value })}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="search-min">Min price (₹)</label>
+          <input
+            id="search-min"
+            type="number"
+            min="0"
+            step="1"
+            inputMode="numeric"
+            value={minPriceRupees}
+            placeholder="Any"
+            onChange={(e) => update({ minPrice: e.target.value })}
+          />
+        </div>
+        <div className="field" style={{ display: 'flex', alignItems: 'flex-end' }}>
+          <button type="button" className="button secondary" onClick={() => setSearchParams({}, { replace: true })}>
+            Clear filters
+          </button>
+        </div>
+      </div>
+
+      {status === 'loading' && <Loading label="Searching dishes…" />}
+      {status === 'error' && <ErrorState message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
+      {status === 'ready' && results.length === 0 && (
+        <EmptyState title="No dishes match those filters">
+          <p className="muted">Try a different dish name or a wider price range. Browse restaurants to add dishes.</p>
+          <button type="button" className="button" onClick={() => setSearchParams({}, { replace: true })}>
+            Clear filters
+          </button>
+        </EmptyState>
+      )}
+      {status === 'ready' && results.length > 0 && (
+        <>
+          <p className="muted" role="status">
+            {results.length} {results.length === 1 ? 'dish' : 'dishes'} found
+          </p>
+          <div className="food-list">
+            {results.map((f) => (
+              <FoodRow key={f.id} food={f} restaurantName={f.restaurantName} />
+            ))}
+          </div>
+        </>
+      )}
+    </main>
+  );
+}

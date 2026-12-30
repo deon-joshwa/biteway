@@ -51,3 +51,8 @@ Append only. Record every dependency outside AGENTS.md section 5, every deviatio
 - Decision: RestaurantDetail loads categories from one unfiltered menu call, then refetches through `GET /api/restaurants/:id/menu` with `category`/`veg` query params (docs/api.md) whenever filters change. Closed restaurants still show the menu with ordering disabled.
 - Reason: Keeps the client honest to the B02 contract while F02 ships the add-to-cart button as a placeholder (real cart is F05).
 - Affects: F02 page; FoodRow gains real cart wiring in F05.
+
+## 2026-12-30 | FRONTEND | Screenshot verification uses Playwright device emulation
+- Decision: Phase screenshots are taken with Playwright at 375px and 1280px viewports (plus a scrollWidth overflow check). Edge headless `--window-size=375` was rejected for this: its minimum window width crops the page and falsely suggested horizontal overflow that Playwright emulation shows does not exist.
+- Reason: AGENTS.md section 9 requires Playwright screenshots at 375px and 1280px; correct mobile emulation matters more than the tool used to discover the artefact. Five mock image URLs that returned 404 were replaced with verified-working Unsplash IDs found in the same review.
+- Affects: Verification loop for F01-F08; F09 Playwright e2e setup.

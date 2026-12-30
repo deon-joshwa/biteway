@@ -94,7 +94,7 @@ export default function RestaurantDetail() {
         )}
       </p>
 
-      <div className="filters" aria-label="Menu filters" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))' }}>
+      <div className="filters filters-two" aria-label="Menu filters">
         <div className="field">
           <label htmlFor="menu-category">Category</label>
           <select id="menu-category" value={category} onChange={(e) => setCategory(e.target.value)}>

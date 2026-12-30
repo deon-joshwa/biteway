@@ -22,7 +22,7 @@ Rule of thumb: pick the lowest-numbered `todo` task for your owner whose depende
 | B03 | BACKEND | 1 | GET /api/foods search with filters; API tests | B01 | done |
 | F01 | FRONTEND | 1 | Home page: search field, cuisine chips, restaurant cards, loading and empty states (uses mocks from docs/api.md until B02 merges) | F00 | done |
 | F02 | FRONTEND | 1 | Restaurant detail and menu: closed badge, veg markers, availability, add-to-cart button placeholder | F01 | done |
-| F03 | FRONTEND | 1 | Search results page with category, veg, and price filters | F01 | todo |
+| F03 | FRONTEND | 1 | Search results page with category, veg, and price filters | F01 | done |
 | B04 | BACKEND | 2 | User model, register, login, logout, /me, profile update; bcrypt, JWT cookie, rate limit on login; tests | B00 | done |
 | B05 | BACKEND | 2 | Saved address endpoints (max 5); tests | B04 | done |
 | F04 | FRONTEND | 2 | AuthContext, register and login pages, protected routes, profile and address screens | F02 | todo |
@@ -38,4 +38,5 @@ Rule of thumb: pick the lowest-numbered `todo` task for your owner whose depende
 | F09 | FRONTEND | 5 | Playwright end-to-end test: register, browse, add to cart, checkout, confirmation, history | F08 | todo |
 | B11 | BACKEND | 5 | Hardening: helmet, body size limit, CORS from .env; fix any API bugs found by F09 | F09 | done |
 | S04 | SHARED | 5 | README setup guide and final docs/api.md status update | B11, F09 | todo |
+
 
