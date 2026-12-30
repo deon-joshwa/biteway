@@ -36,4 +36,26 @@ async function getOrder(req, res, next) {
   }
 }
 
-module.exports = { quote, createOrder, listMyOrders, getOrder };
+async function getRestaurantOrders(req, res, next) {
+  try {
+    const result = await orderService.listRestaurantOrders(
+      req.user,
+      req.validatedParams.restaurantId,
+      req.validatedQuery
+    );
+    return res.json(result);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function updateOrderStatus(req, res, next) {
+  try {
+    const order = await orderService.transitionOrder(req.user, req.validatedParams.id, req.body.status);
+    return res.json({ order: orderService.serializeOrder(order) });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+module.exports = { quote, createOrder, listMyOrders, getOrder, getRestaurantOrders, updateOrderStatus };

@@ -3,6 +3,7 @@ const Restaurant = require('../models/Restaurant');
 const Food = require('../models/Food');
 const Order = require('../models/Order');
 const { calculatePricing } = require('./pricing');
+const { isGraphTransition, canTransition } = require('./orderStatus');
 const { deliveryAddressFieldsSchema } = require('../validators/orderValidators');
 const { ApiError } = require('../middleware/errorHandler');
 
@@ -225,6 +226,59 @@ async function listMyOrders(user, { page, limit }) {
   return { data: docs.map(serializeOrder), page, limit, total };
 }
 
+async function transitionOrder(user, orderId, targetStatus) {
+  const order = await Order.findById(orderId);
+  if (!order) {
+    throw new ApiError(404, 'NOT_FOUND', 'Order not found.');
+  }
+
+  if (user.role === 'customer' && String(order.userId) !== String(user._id)) {
+    throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to change this order.');
+  }
+  if (
+    user.role === 'restaurant_staff' &&
+    (!user.restaurantId || String(order.restaurantId) !== String(user.restaurantId))
+  ) {
+    throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to change this order.');
+  }
+
+  if (!isGraphTransition(order.status, targetStatus)) {
+    throw new ApiError(
+      409,
+      'INVALID_TRANSITION',
+      `Cannot move an order from ${order.status} to ${targetStatus}.`
+    );
+  }
+  if (!canTransition(order.status, targetStatus, user.role)) {
+    throw new ApiError(403, 'FORBIDDEN', 'Your role cannot perform this transition.');
+  }
+
+  order.status = targetStatus;
+  order.statusHistory.push({ status: targetStatus, at: new Date(), by: user._id });
+  await order.save();
+  return order;
+}
+
+async function listRestaurantOrders(user, restaurantId, { status, page, limit }) {
+  if (user.role === 'restaurant_staff' && String(user.restaurantId) !== String(restaurantId)) {
+    throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to view these orders.');
+  }
+  if (user.role === 'admin') {
+    const restaurant = await Restaurant.findById(restaurantId);
+    if (!restaurant) {
+      throw new ApiError(404, 'NOT_FOUND', 'Restaurant not found.');
+    }
+  }
+
+  const filter = { restaurantId };
+  if (status) filter.status = status;
+  const [docs, total] = await Promise.all([
+    Order.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    Order.countDocuments(filter),
+  ]);
+  return { data: docs.map(serializeOrder), page, limit, total };
+}
+
 module.exports = {
   resolveCart,
   buildQuote,
@@ -232,4 +286,6 @@ module.exports = {
   createOrder,
   getOrderForUser,
   listMyOrders,
+  transitionOrder,
+  listRestaurantOrders,
 };

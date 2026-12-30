@@ -436,3 +436,168 @@ describe('GET /api/orders/my and GET /api/orders/:id', () => {
     expect(res.body.error.code).toBe('UNAUTHENTICATED');
   });
 });
+
+describe('PATCH /api/orders/:id/status', () => {
+  const patchStatus = (orderId, user, status) =>
+    request(app).patch(`/api/orders/${orderId}/status`).set('Cookie', cookieFor(user)).send({ status });
+
+  it('walks an order through every allowed state as staff', async () => {
+    const customer = await makeDirectUser('customer');
+    const staff = await makeDirectUser('restaurant_staff', openRest._id);
+    const order = await makeOrder({ user: customer, restaurant: openRest });
+
+    for (const status of ['CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED']) {
+      const res = await patchStatus(order._id, staff, status);
+      expect(res.status).toBe(200);
+      expect(res.body.order.status).toBe(status);
+    }
+
+    const stored = await Order.findById(order._id);
+    expect(stored.statusHistory.map((h) => h.status)).toEqual([
+      'PLACED', 'CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED',
+    ]);
+    expect(String(stored.statusHistory[1].by)).toBe(String(staff._id));
+  });
+
+  it('rejects skipped, backwards and terminal transitions with INVALID_TRANSITION', async () => {
+    const customer = await makeDirectUser('customer');
+    const staff = await makeDirectUser('restaurant_staff', openRest._id);
+    const admin = await makeDirectUser('admin');
+    const order = await makeOrder({ user: customer, restaurant: openRest });
+
+    const skip = await patchStatus(order._id, staff, 'PREPARING');
+    expect(skip.status).toBe(409);
+    expect(skip.body.error.code).toBe('INVALID_TRANSITION');
+
+    const same = await patchStatus(order._id, staff, 'PLACED');
+    expect(same.status).toBe(409);
+    expect(same.body.error.code).toBe('INVALID_TRANSITION');
+
+    const delivered = await makeOrder({ user: customer, restaurant: openRest, status: 'DELIVERED' });
+    const fromTerminal = await patchStatus(delivered._id, admin, 'CANCELLED');
+    expect(fromTerminal.status).toBe(409);
+    expect(fromTerminal.body.error.code).toBe('INVALID_TRANSITION');
+  });
+
+  it('lets a customer cancel only their own PLACED order', async () => {
+    const owner = await makeDirectUser('customer');
+    const stranger = await makeDirectUser('customer');
+    const placed = await makeOrder({ user: owner, restaurant: openRest });
+    const confirmed = await makeOrder({ user: owner, restaurant: openRest, status: 'CONFIRMED' });
+
+    const cancelled = await patchStatus(placed._id, owner, 'CANCELLED');
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.body.order.status).toBe('CANCELLED');
+
+    const tooLate = await patchStatus(confirmed._id, owner, 'CANCELLED');
+    expect(tooLate.status).toBe(403);
+    expect(tooLate.body.error.code).toBe('FORBIDDEN');
+
+    const forwardOrder = await makeOrder({ user: owner, restaurant: openRest });
+    const forward = await patchStatus(forwardOrder._id, owner, 'CONFIRMED');
+    expect(forward.status).toBe(403);
+
+    const otherPlaced = await makeOrder({ user: owner, restaurant: openRest });
+    const notMine = await patchStatus(otherPlaced._id, stranger, 'CANCELLED');
+    expect(notMine.status).toBe(403);
+  });
+
+  it('lets staff cancel from CONFIRMED but not PREPARING; admin cancels any non-terminal', async () => {
+    const customer = await makeDirectUser('customer');
+    const staff = await makeDirectUser('restaurant_staff', openRest._id);
+    const admin = await makeDirectUser('admin');
+
+    const confirmed = await makeOrder({ user: customer, restaurant: openRest, status: 'CONFIRMED' });
+    expect((await patchStatus(confirmed._id, staff, 'CANCELLED')).status).toBe(200);
+
+    const preparing = await makeOrder({ user: customer, restaurant: openRest, status: 'PREPARING' });
+    expect((await patchStatus(preparing._id, staff, 'CANCELLED')).status).toBe(403);
+    expect((await patchStatus(preparing._id, admin, 'CANCELLED')).status).toBe(200);
+
+    const out = await makeOrder({ user: customer, restaurant: openRest, status: 'OUT_FOR_DELIVERY' });
+    expect((await patchStatus(out._id, admin, 'CANCELLED')).status).toBe(200);
+  });
+
+  it('forbids staff of another restaurant and anonymous callers', async () => {
+    const customer = await makeDirectUser('customer');
+    const otherStaff = await makeDirectUser('restaurant_staff', otherRest._id);
+    const order = await makeOrder({ user: customer, restaurant: openRest });
+
+    const forbidden = await patchStatus(order._id, otherStaff, 'CONFIRMED');
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.body.error.code).toBe('FORBIDDEN');
+
+    const anon = await request(app).patch(`/api/orders/${order._id}/status`).send({ status: 'CONFIRMED' });
+    expect(anon.status).toBe(401);
+  });
+
+  it('validates the status value and the order id', async () => {
+    const staff = await makeDirectUser('restaurant_staff', openRest._id);
+    const badStatus = await patchStatus(new mongoose.Types.ObjectId(), staff, 'BOGUS');
+    expect(badStatus.status).toBe(400);
+    expect(badStatus.body.error.code).toBe('VALIDATION_ERROR');
+
+    const missing = await patchStatus(new mongoose.Types.ObjectId(), staff, 'CONFIRMED');
+    expect(missing.status).toBe(404);
+    expect(missing.body.error.code).toBe('NOT_FOUND');
+  });
+});
+
+describe('GET /api/orders/restaurant/:restaurantId', () => {
+  it('lists own-restaurant orders for staff with status filter and pagination', async () => {
+    const customer = await makeDirectUser('customer');
+    const staff = await makeDirectUser('restaurant_staff', openRest._id);
+    await makeOrder({ user: customer, restaurant: openRest, status: 'PLACED' });
+    await makeOrder({ user: customer, restaurant: openRest, status: 'CONFIRMED' });
+    await makeOrder({ user: customer, restaurant: otherRest, status: 'PLACED', food: otherFood });
+
+    const all = await request(app)
+      .get(`/api/orders/restaurant/${openRest._id}`)
+      .set('Cookie', cookieFor(staff));
+    expect(all.status).toBe(200);
+    expect(all.body.total).toBe(2);
+
+    const filtered = await request(app)
+      .get(`/api/orders/restaurant/${openRest._id}?status=CONFIRMED`)
+      .set('Cookie', cookieFor(staff));
+    expect(filtered.body.total).toBe(1);
+    expect(filtered.body.data[0].status).toBe('CONFIRMED');
+
+    const paged = await request(app)
+      .get(`/api/orders/restaurant/${openRest._id}?limit=1&page=2`)
+      .set('Cookie', cookieFor(staff));
+    expect(paged.body.total).toBe(2);
+    expect(paged.body.data).toHaveLength(1);
+  });
+
+  it('forbids staff of another restaurant and customers; admin may list any', async () => {
+    const customer = await makeDirectUser('customer');
+    const otherStaff = await makeDirectUser('restaurant_staff', otherRest._id);
+    const admin = await makeDirectUser('admin');
+
+    const staffRes = await request(app)
+      .get(`/api/orders/restaurant/${openRest._id}`)
+      .set('Cookie', cookieFor(otherStaff));
+    expect(staffRes.status).toBe(403);
+
+    const customerRes = await request(app)
+      .get(`/api/orders/restaurant/${openRest._id}`)
+      .set('Cookie', cookieFor(customer));
+    expect(customerRes.status).toBe(403);
+
+    const adminMissing = await request(app)
+      .get(`/api/orders/restaurant/${new mongoose.Types.ObjectId()}`)
+      .set('Cookie', cookieFor(admin));
+    expect(adminMissing.status).toBe(404);
+    expect(adminMissing.body.error.code).toBe('NOT_FOUND');
+  });
+
+  it('is not swallowed by GET /api/orders/:id (route order)', async () => {
+    const staff = await makeDirectUser('restaurant_staff', openRest._id);
+    const res = await request(app)
+      .get(`/api/orders/restaurant/${openRest._id}`)
+      .set('Cookie', cookieFor(staff));
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveProperty('total');
+  });
+});
