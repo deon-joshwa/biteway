@@ -47,3 +47,10 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: Phase 4 Orders and staff (B08 next).
 - Blocked by: nothing on the backend side.
 - Next step: B08 order history/detail with ownership checks, then B09 status state machine and staff board.
+
+### 2026-12-30 | BACKEND | branch: backend/full-run
+- PR: pending (single backend/full-run PR opened at the end of the run)
+- Done: B08 order history/detail (owner/staff-own/admin access, route order /my and /restaurant before /:id, snapshot prices after food edits); B09 orderStatus state machine (every allowed transition tested, invalid = 409, role-insufficient = 403) + staff order list; B10 admin restaurant/food management with staff scoping, food soft delete, admin order list with status/date filters. Server lint clean, 90 tests pass.
+- In progress: Phase 5 hardening (B11), then the final verification loop and the single backend PR.
+- Blocked by: nothing. F09 (frontend e2e) runs after this backend PR merges; any API bugs it finds are handled via docs/requests.md (B11 follow-up).
+- Next step: B11 security hardening checks (helmet/CORS/body limit already in app.js — add regression tests), final full verification, open backend PR.

@@ -32,7 +32,7 @@ Rule of thumb: pick the lowest-numbered `todo` task for your owner whose depende
 | F06 | FRONTEND | 3 | Checkout page: calls quote, places order, shows each error code clearly, confirmation page | F05, B07 | todo |
 | B08 | BACKEND | 4 | GET /api/orders/my and /:id with ownership checks; pagination; tests | B07 | done |
 | B09 | BACKEND | 4 | orderStatus.js state machine; PATCH /api/orders/:id/status; staff order list by restaurant; tests for every transition | B08 | done |
-| B10 | BACKEND | 4 | Admin endpoints: create and edit restaurants and foods, soft delete, admin order list; tests | B09 | todo |
+| B10 | BACKEND | 4 | Admin endpoints: create and edit restaurants and foods, soft delete, admin order list; tests | B09 | done |
 | F07 | FRONTEND | 4 | Order history and detail pages, timeline of states, 30-second polling that stops on terminal states | F06, B08 | todo |
 | F08 | FRONTEND | 4 | Staff order board and admin screens for restaurants and foods | F07, B10 | todo |
 | F09 | FRONTEND | 5 | Playwright end-to-end test: register, browse, add to cart, checkout, confirmation, history | F08 | todo |

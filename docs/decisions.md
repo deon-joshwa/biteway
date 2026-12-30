@@ -26,3 +26,8 @@ Append only. Record every dependency outside AGENTS.md section 5, every deviatio
 - Decision: Adding a 6th saved address returns 400 VALIDATION_ERROR with a details entry stating the maximum of 5 saved addresses.
 - Reason: docs/api.md caps addresses at 5 but defines no dedicated error code; 400 VALIDATION_ERROR is the closest mapped code in the contract's error table.
 - Affects: B05 POST /api/auth/me/addresses; FRONTEND should branch on the error code only for the documented codes and treat this as a validation message.
+
+## 2026-12-30 | BACKEND | Order status transition actor rules (B08-B09)
+- Decision: PATCH /api/orders/:id/status accepts any authenticated user; the service layer then checks ownership/restaurant scope (403 FORBIDDEN), then graph validity (409 INVALID_TRANSITION), then actor permission for that graph-valid transition (403 FORBIDDEN). Actor matrix: customer cancels own PLACED only; staff moves forward and cancels from PLACED/CONFIRMED; admin moves forward and cancels from any non-terminal state. DELIVERED and CANCELLED are terminal for everyone.
+- Reason: AGENTS.md section 7 grants customers a PLACED cancel and admins cancel from any non-terminal state, while the api.md endpoint row lists staff/admin as the primary actors; the service-layer split keeps invalid-state (409) distinct from role-insufficient (403) outcomes.
+- Affects: B09 PATCH status; FRONTEND staff board and customer cancel button should rely on status + role, expecting 403 for role-insufficient transitions and 409 for impossible ones.

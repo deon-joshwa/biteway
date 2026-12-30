@@ -138,8 +138,8 @@ Password rules: minimum 8 characters. Register rejects a duplicate email with 40
 | GET | `/api/restaurants` | Public | `cuisine`, `minRating`, `q`, `page`, `limit` | 200 paginated restaurants | implemented |
 | GET | `/api/restaurants/:id` | Public | none | 200 `{ restaurant }` | implemented |
 | GET | `/api/restaurants/:id/menu` | Public | `category`, `veg` (true or false), `maxPrice` (paise) | 200 `{ data: foods }` | implemented |
-| POST | `/api/restaurants` | Admin | Restaurant fields | 201 `{ restaurant }` | planned |
-| PATCH | `/api/restaurants/:id` | Admin, or Staff for own restaurant | Any restaurant fields including `isOpen` | 200 `{ restaurant }` | planned |
+| POST | `/api/restaurants` | Admin | Restaurant fields | 201 `{ restaurant }` | implemented |
+| PATCH | `/api/restaurants/:id` | Admin, or Staff for own restaurant | Any restaurant fields including `isOpen` | 200 `{ restaurant }` | implemented |
 
 Closed restaurants (`isOpen: false`) still appear in lists and menus. The client shows them as closed and disables ordering.
 
@@ -148,9 +148,9 @@ Closed restaurants (`isOpen: false`) still appear in lists and menus. The client
 | Method | Endpoint | Access | Query or body | Response | Status |
 |---|---|---|---|---|---|
 | GET | `/api/foods` | Public | `q`, `category`, `veg`, `minPrice`, `maxPrice`, `page`, `limit` | 200 paginated foods | implemented |
-| POST | `/api/foods` | Admin, or Staff for own restaurant | `{ restaurantId, name, description, category, price, image, isVeg, isAvailable? }` | 201 `{ food }` | planned |
-| PATCH | `/api/foods/:id` | Admin, or Staff for own restaurant | Any food fields, including `isAvailable` | 200 `{ food }` | planned |
-| DELETE | `/api/foods/:id` | Admin, or Staff for own restaurant | none | 200 `{ food }` with `isAvailable: false` | planned |
+| POST | `/api/foods` | Admin, or Staff for own restaurant | `{ restaurantId, name, description, category, price, image, isVeg, isAvailable? }` | 201 `{ food }` | implemented |
+| PATCH | `/api/foods/:id` | Admin, or Staff for own restaurant | Any food fields, including `isAvailable` | 200 `{ food }` | implemented |
+| DELETE | `/api/foods/:id` | Admin, or Staff for own restaurant | none | 200 `{ food }` with `isAvailable: false` | implemented |
 
 Delete is a soft delete: the item is set unavailable and kept so past orders still resolve.
 
@@ -166,7 +166,7 @@ Route order matters in Express. Register these before `GET /api/orders/:id`, or 
 | GET | `/api/orders/:id` | Owner, Staff for own restaurant, or Admin | none | 200 `{ order }` | implemented |
 | GET | `/api/orders/restaurant/:restaurantId` | Staff for own restaurant, or Admin | `status`, `page`, `limit` | 200 paginated orders | implemented |
 | PATCH | `/api/orders/:id/status` | Staff for own restaurant, or Admin | `{ status }` | 200 `{ order }` | implemented |
-| GET | `/api/admin/orders` | Admin | `status`, `from`, `to`, `page`, `limit` | 200 paginated orders | planned |
+| GET | `/api/admin/orders` | Admin | `status`, `from`, `to`, `page`, `limit` | 200 paginated orders | implemented |
 
 ### Placing an order
 

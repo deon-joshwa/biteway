@@ -279,6 +279,21 @@ async function listRestaurantOrders(user, restaurantId, { status, page, limit })
   return { data: docs.map(serializeOrder), page, limit, total };
 }
 
+async function listAdminOrders({ status, from, to, page, limit }) {
+  const filter = {};
+  if (status) filter.status = status;
+  if (from || to) {
+    filter.createdAt = {};
+    if (from) filter.createdAt.$gte = from;
+    if (to) filter.createdAt.$lte = to;
+  }
+  const [docs, total] = await Promise.all([
+    Order.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    Order.countDocuments(filter),
+  ]);
+  return { data: docs.map(serializeOrder), page, limit, total };
+}
+
 module.exports = {
   resolveCart,
   buildQuote,
@@ -288,4 +303,5 @@ module.exports = {
   listMyOrders,
   transitionOrder,
   listRestaurantOrders,
+  listAdminOrders,
 };

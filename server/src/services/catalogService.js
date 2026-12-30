@@ -100,6 +100,70 @@ async function listFoods({ q, category, veg, minPrice, maxPrice, page, limit }) 
   return { data: docs.map(serializeFood), page, limit, total };
 }
 
+function assertStaffOwnsRestaurant(user, restaurantId) {
+  if (user.role === 'admin') return;
+  if (
+    user.role === 'restaurant_staff' &&
+    user.restaurantId &&
+    String(user.restaurantId) === String(restaurantId)
+  ) {
+    return;
+  }
+  throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to manage this restaurant.');
+}
+
+async function createRestaurant(data) {
+  return Restaurant.create(data);
+}
+
+async function updateRestaurant(user, id, data) {
+  const restaurant = await getRestaurantById(id);
+  assertStaffOwnsRestaurant(user, restaurant._id);
+  Object.assign(restaurant, data);
+  await restaurant.save();
+  return restaurant;
+}
+
+async function createFood(user, data) {
+  assertStaffOwnsRestaurant(user, data.restaurantId);
+  const restaurant = await Restaurant.findById(data.restaurantId);
+  if (!restaurant) {
+    throw new ApiError(404, 'NOT_FOUND', 'Restaurant not found.');
+  }
+  return Food.create(data);
+}
+
+async function getFoodById(id) {
+  const food = await Food.findById(id);
+  if (!food) {
+    throw new ApiError(404, 'FOOD_NOT_FOUND', 'Food not found.');
+  }
+  return food;
+}
+
+async function updateFood(user, id, data) {
+  const food = await getFoodById(id);
+  assertStaffOwnsRestaurant(user, food.restaurantId);
+  if (data.restaurantId !== undefined) {
+    assertStaffOwnsRestaurant(user, data.restaurantId);
+    const restaurant = await Restaurant.findById(data.restaurantId);
+    if (!restaurant) {
+      throw new ApiError(404, 'NOT_FOUND', 'Restaurant not found.');
+    }
+  }
+  Object.assign(food, data);
+  await food.save();
+  return food;
+}
+
+async function deleteFood(user, id) {
+  const food = await getFoodById(id);
+  assertStaffOwnsRestaurant(user, food.restaurantId);
+  food.isAvailable = false;
+  await food.save();
+  return food;
+}
+
 module.exports = {
   escapeRegExp,
   exactCaseInsensitive,
@@ -109,4 +173,9 @@ module.exports = {
   getRestaurantById,
   listMenu,
   listFoods,
+  createRestaurant,
+  updateRestaurant,
+  createFood,
+  updateFood,
+  deleteFood,
 };

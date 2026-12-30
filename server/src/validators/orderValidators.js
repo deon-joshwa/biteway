@@ -48,6 +48,21 @@ const listOrdersQuerySchema = z.object({
 
 const restaurantOrdersParamSchema = z.object({ restaurantId: objectIdString });
 
+const adminOrdersQuerySchema = z.object({
+  status: z
+    .enum(['PLACED', 'CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'])
+    .optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .transform((value) => Math.min(value, 50))
+    .default(20),
+});
+
 const statusTransitionSchema = z.object({
   status: z.enum(['PLACED', 'CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED']),
 });
@@ -58,5 +73,6 @@ module.exports = {
   deliveryAddressFieldsSchema,
   listOrdersQuerySchema,
   restaurantOrdersParamSchema,
+  adminOrdersQuerySchema,
   statusTransitionSchema,
 };
