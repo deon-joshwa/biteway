@@ -78,6 +78,28 @@ async function listMenu(restaurantId, { category, veg, maxPrice }) {
   return docs.map(serializeFood);
 }
 
+async function listFoods({ q, category, veg, minPrice, maxPrice, page, limit }) {
+  const filter = {};
+  if (q) {
+    const pattern = new RegExp(escapeRegExp(q), 'i');
+    filter.$or = [{ name: pattern }, { description: pattern }];
+  }
+  if (category) filter.category = exactCaseInsensitive(category);
+  if (veg !== undefined) filter.isVeg = veg;
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    filter.price = {};
+    if (minPrice !== undefined) filter.price.$gte = minPrice;
+    if (maxPrice !== undefined) filter.price.$lte = maxPrice;
+  }
+
+  const [docs, total] = await Promise.all([
+    Food.find(filter).sort({ name: 1 }).skip((page - 1) * limit).limit(limit).lean(),
+    Food.countDocuments(filter),
+  ]);
+
+  return { data: docs.map(serializeFood), page, limit, total };
+}
+
 module.exports = {
   escapeRegExp,
   exactCaseInsensitive,
@@ -86,4 +108,5 @@ module.exports = {
   listRestaurants,
   getRestaurantById,
   listMenu,
+  listFoods,
 };

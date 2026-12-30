@@ -147,7 +147,7 @@ Closed restaurants (`isOpen: false`) still appear in lists and menus. The client
 
 | Method | Endpoint | Access | Query or body | Response | Status |
 |---|---|---|---|---|---|
-| GET | `/api/foods` | Public | `q`, `category`, `veg`, `minPrice`, `maxPrice`, `page`, `limit` | 200 paginated foods | planned |
+| GET | `/api/foods` | Public | `q`, `category`, `veg`, `minPrice`, `maxPrice`, `page`, `limit` | 200 paginated foods | implemented |
 | POST | `/api/foods` | Admin, or Staff for own restaurant | `{ restaurantId, name, description, category, price, image, isVeg, isAvailable? }` | 201 `{ food }` | planned |
 | PATCH | `/api/foods/:id` | Admin, or Staff for own restaurant | Any food fields, including `isAvailable` | 200 `{ food }` | planned |
 | DELETE | `/api/foods/:id` | Admin, or Staff for own restaurant | none | 200 `{ food }` with `isAvailable: false` | planned |

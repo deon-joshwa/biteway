@@ -163,3 +163,47 @@ describe('GET /api/restaurants/:id/menu', () => {
     expect(res.body.error.code).toBe('NOT_FOUND');
   });
 });
+
+describe('GET /api/foods', () => {
+  it('searches by keyword across restaurants', async () => {
+    const dosa = await request(app).get('/api/foods?q=dosa');
+    expect(dosa.status).toBe(200);
+    expect(dosa.body.data.map((f) => f.name)).toEqual(['Neer Dosa', 'Set Dosa']);
+
+    const garlic = await request(app).get('/api/foods?q=garlic');
+    expect(garlic.body.data.map((f) => f.name)).toEqual(['Garlic Bread']);
+    expect(garlic.body.data[0].restaurantId).toBe(String(closedCafe._id));
+  });
+
+  it('filters by category', async () => {
+    const res = await request(app).get('/api/foods?category=Breakfast');
+    expect(res.body.total).toBe(2);
+  });
+
+  it('combines veg and maxPrice filters', async () => {
+    const res = await request(app).get('/api/foods?veg=true&maxPrice=6000');
+    expect(res.body.data.map((f) => f.name)).toEqual(['Neer Dosa', 'Set Dosa']);
+  });
+
+  it('combines minPrice and maxPrice filters', async () => {
+    const res = await request(app).get('/api/foods?minPrice=6000&maxPrice=9000');
+    expect(res.body.data.map((f) => f.name)).toEqual(['Garlic Bread', 'Neer Dosa']);
+  });
+
+  it('filters non-veg only', async () => {
+    const res = await request(app).get('/api/foods?veg=false');
+    expect(res.body.data.map((f) => f.name)).toEqual(['Kori Rotti', 'Pomfret Fry']);
+  });
+
+  it('paginates results', async () => {
+    const res = await request(app).get('/api/foods?page=2&limit=2');
+    expect(res.body.total).toBe(5);
+    expect(res.body.data.map((f) => f.name)).toEqual(['Neer Dosa', 'Pomfret Fry']);
+  });
+
+  it('rejects an invalid veg value', async () => {
+    const res = await request(app).get('/api/foods?veg=maybe');
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+});

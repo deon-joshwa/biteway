@@ -19,7 +19,7 @@ Rule of thumb: pick the lowest-numbered `todo` task for your owner whose depende
 | F00 | FRONTEND | 0 | Vite React skeleton: router, page shell, tokens.css, global.css, Google fonts, Vitest set up, Vite proxy for /api to the server | S03 | todo |
 | B01 | BACKEND | 1 | Restaurant and Food models with indexes; seed script with 5 restaurants and 40 foods | B00 | done |
 | B02 | BACKEND | 1 | GET /api/restaurants, /:id, /:id/menu with filters and pagination; API tests | B01 | done |
-| B03 | BACKEND | 1 | GET /api/foods search with filters; API tests | B01 | todo |
+| B03 | BACKEND | 1 | GET /api/foods search with filters; API tests | B01 | done |
 | F01 | FRONTEND | 1 | Home page: search field, cuisine chips, restaurant cards, loading and empty states (uses mocks from docs/api.md until B02 merges) | F00 | todo |
 | F02 | FRONTEND | 1 | Restaurant detail and menu: closed badge, veg markers, availability, add-to-cart button placeholder | F01 | todo |
 | F03 | FRONTEND | 1 | Search results page with category, veg, and price filters | F01 | todo |

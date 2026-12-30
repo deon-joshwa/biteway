@@ -27,4 +27,13 @@ async function listMenu(req, res, next) {
   }
 }
 
-module.exports = { listRestaurants, getRestaurant, listMenu };
+async function listFoods(req, res, next) {
+  try {
+    const result = await catalogService.listFoods(req.validatedQuery);
+    return res.json(result);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+module.exports = { listRestaurants, getRestaurant, listMenu, listFoods };
