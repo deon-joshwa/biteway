@@ -71,3 +71,8 @@ Append only. Record every dependency outside AGENTS.md section 5, every deviatio
 - Decision: Successful placement shows an inline "Order placed" confirmation at /checkout (order number + cash total) and clears the cart; F07's order-detail page becomes the tracking destination. On PRICE_CHANGED the page shows the new total from error details, refreshes the quote, and only places the order after the user confirms the new total. New delivery addresses at checkout are not auto-saved (saved addresses are managed in Profile).
 - Reason: docs/api.md places the PRICE_CHANGED check last and saves nothing on mismatch; the UI must mirror that. B07 is not merged yet, so mock quote/place implements the documented check order and paise pricing exactly (delivery 4000, free at 49900+, tax 5% rounded, restaurant minimum).
 - Affects: F06 Checkout page and mock orders; F07 replaces the inline confirmation link target with order detail navigation.
+
+## 2026-12-30 | FRONTEND | Order detail is the confirmation page; polling stops on terminal states
+- Decision: Checkout navigates to /orders/:id with a placed flag, and OrderDetail doubles as the confirmation page. useOrderPolling refetches every 30 seconds only while the order is non-terminal and clears its interval permanently on DELIVERED/CANCELLED (interval is injectable for tests). Customers see a cancel action only from PLACED; staff/admin use the same PATCH status endpoint.
+- Reason: docs/api.md requires order detail polling every 30 seconds while non-terminal and stopping on terminal states; one detail page avoids a throwaway confirmation screen.
+- Affects: F07 Orders/OrderDetail, hooks/useOrderPolling, Checkout navigation; F08 board reuses the same status endpoint.

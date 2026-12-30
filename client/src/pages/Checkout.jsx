@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { EmptyState } from '../components/common/States.jsx';
@@ -31,6 +31,7 @@ function messageFor(err) {
 export default function Checkout() {
   const { user } = useAuth();
   const cart = useCart();
+  const navigate = useNavigate();
   const [restaurant, setRestaurant] = useState(null);
   const [quote, setQuote] = useState(null);
   const [quoteError, setQuoteError] = useState(null);
@@ -44,7 +45,6 @@ export default function Checkout() {
   const [placeError, setPlaceError] = useState('');
   const [priceChangedTo, setPriceChangedTo] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [placedOrder, setPlacedOrder] = useState(null);
   const userDefaultsApplied = useRef(false);
 
   // Auth loads async: once the user arrives, default phone + first saved address.
@@ -118,27 +118,6 @@ export default function Checkout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cartSignature]);
 
-  if (placedOrder) {
-    return (
-      <main className="page">
-        <div className="state-box" role="status">
-          <h1 style={{ fontSize: 32 }}>Order placed</h1>
-          <p>
-            Order <strong>{placedOrder.orderNumber}</strong> is confirmed. Pay{' '}
-            <span className="money">{formatPaise(placedOrder.total)}</span> in cash on delivery.
-          </p>
-          <p className="muted">
-            {restaurant?.name || cart.restaurantName || 'The restaurant'} received your order. Track it any time
-            under Orders.
-          </p>
-          <Link className="button" to="/orders">
-            View my orders
-          </Link>
-        </div>
-      </main>
-    );
-  }
-
   if (cart.items.length === 0) {
     return (
       <main className="page">
@@ -185,8 +164,9 @@ export default function Checkout() {
         instructions: instructions.trim() || undefined,
         expectedTotal,
       });
-      setPlacedOrder(res.order);
+      const placed = res.order;
       cart.clearCart();
+      navigate(`/orders/${placed.id}`, { state: { placed: true } });
     } catch (e) {
       const apiErr = toApiError(e);
       if (apiErr.code === 'PRICE_CHANGED' && apiErr.details && typeof apiErr.details.newTotal === 'number') {

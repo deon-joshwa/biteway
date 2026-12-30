@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
 import { CartProvider } from '../src/context/CartContext.jsx';
 import Checkout from '../src/pages/Checkout.jsx';
+import OrderDetail from '../src/pages/OrderDetail.jsx';
 import { FOODS } from '../src/mocks/mockData.js';
 
 const biryani = FOODS.find((f) => f.name === 'Chicken Dum Biryani');
@@ -36,6 +37,7 @@ describe('Checkout (F06, mock API)', () => {
           <CartProvider>
             <Routes>
               <Route path="/checkout" element={<Checkout />} />
+              <Route path="/orders/:id" element={<OrderDetail />} />
             </Routes>
           </CartProvider>
         </AuthProvider>
@@ -48,7 +50,7 @@ describe('Checkout (F06, mock API)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
 
-    expect(await screen.findByText('Order placed')).toBeInTheDocument();
+    expect(await screen.findByText(/Order placed/)).toBeInTheDocument();
     expect(screen.getByText(/BW-\d{6}-\d{4}/)).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('biteway_cart_v1'))).toEqual([]);
   });

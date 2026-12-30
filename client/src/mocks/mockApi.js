@@ -336,3 +336,51 @@ export async function getOrder(id) {
   }
   return { order };
 }
+
+const NEXT_BY_STATUS = {
+  PLACED: ['CONFIRMED', 'CANCELLED'],
+  CONFIRMED: ['PREPARING', 'CANCELLED'],
+  PREPARING: ['OUT_FOR_DELIVERY', 'CANCELLED'],
+  OUT_FOR_DELIVERY: ['DELIVERED', 'CANCELLED'],
+};
+
+export async function updateOrderStatus(id, body) {
+  await delay();
+  const user = requireUser();
+  const target = String(body.status || '');
+  const orders = readOrders();
+  const order = orders.find((o) => o.id === id);
+  if (!order) throw new ApiError('NOT_FOUND', 'Order not found', 404);
+
+  const isOwner = order.userId === user.id;
+  const isStaffForOwn = user.role === 'restaurant_staff' && user.restaurantId === order.restaurantId;
+  const isAdmin = user.role === 'admin';
+  if (!isOwner && !isStaffForOwn && !isAdmin) {
+    throw new ApiError('FORBIDDEN', 'You cannot change this order', 403);
+  }
+  // Role rules (AGENTS.md section 7): customers cancel only from PLACED;
+  // staff/admin advance or cancel; admin may cancel any non-terminal state.
+  if (target === 'CANCELLED') {
+    const allowed =
+      isAdmin || isStaffForOwn || (isOwner && user.role === 'customer' && order.status === 'PLACED');
+    if (!allowed && !(isOwner && user.role !== 'customer')) {
+      if (user.role === 'customer' && order.status !== 'PLACED') {
+        throw new ApiError('INVALID_TRANSITION', 'Customers can only cancel a PLACED order', 409);
+      }
+      throw new ApiError('FORBIDDEN', 'You cannot cancel this order', 403);
+    }
+  } else if (!isStaffForOwn && !isAdmin) {
+    throw new ApiError('FORBIDDEN', 'Only restaurant staff or an admin can move an order forward', 403);
+  }
+  if (!(NEXT_BY_STATUS[order.status] || []).includes(target)) {
+    throw new ApiError('INVALID_TRANSITION', `Cannot move from ${order.status} to ${target}`, 409);
+  }
+
+  order.status = target;
+  order.statusHistory = [
+    ...(order.statusHistory || []),
+    { status: target, at: new Date().toISOString(), by: user.id },
+  ];
+  writeOrders(orders);
+  return { order };
+}

@@ -13,6 +13,8 @@ import Register from '../pages/Register.jsx';
 import Profile from '../pages/Profile.jsx';
 import Cart from '../pages/Cart.jsx';
 import Checkout from '../pages/Checkout.jsx';
+import Orders from '../pages/Orders.jsx';
+import OrderDetail from '../pages/OrderDetail.jsx';
 
 // Placeholder routes are replaced by their real pages in F05-F08 on this branch.
 function Placeholder({ title }) {
@@ -49,7 +51,7 @@ export default function App() {
           path="/orders"
           element={
             <ProtectedRoute>
-              <Placeholder title="Orders" />
+              <Orders />
             </ProtectedRoute>
           }
         />
@@ -57,7 +59,7 @@ export default function App() {
           path="/orders/:id"
           element={
             <ProtectedRoute>
-              <Placeholder title="Order" />
+              <OrderDetail />
             </ProtectedRoute>
           }
         />

@@ -25,3 +25,9 @@ export function listMine(params = {}) {
 export function get(id) {
   return USE_MOCKS ? mockApi.getOrder(id) : apiRequest(`/api/orders/${id}`);
 }
+
+export function updateStatus(id, body) {
+  return USE_MOCKS
+    ? mockApi.updateOrderStatus(id, body)
+    : apiRequest(`/api/orders/${id}/status`, { method: 'PATCH', body });
+}
