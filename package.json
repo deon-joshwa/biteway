@@ -1,0 +1,11 @@
+{
+  "name": "biteway",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "npm --prefix server run dev"
+  }
+}

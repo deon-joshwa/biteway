@@ -15,7 +15,7 @@ Rule of thumb: pick the lowest-numbered `todo` task for your owner whose depende
 | S01 | SHARED | 0 | Repository scaffold, .gitignore, .env.example, README stub, CI workflow | none | done |
 | S02 | SHARED | 0 | Run scripts/bootstrap-github.sh: create repo, invite partner, apply branch protection | S01 | done |
 | S03 | SHARED | 0 | Week 0 dry run (docs/dry-run.md) | S02 | todo |
-| B00 | BACKEND | 0 | Express skeleton: app.js, server.js, env config, MongoDB connection, Jest and Supertest set up, `npm run dev` root script | S03 | todo |
+| B00 | BACKEND | 0 | Express skeleton: app.js, server.js, env config, MongoDB connection, Jest and Supertest set up, `npm run dev` root script | S03 | done |
 | F00 | FRONTEND | 0 | Vite React skeleton: router, page shell, tokens.css, global.css, Google fonts, Vitest set up, Vite proxy for /api to the server | S03 | todo |
 | B01 | BACKEND | 1 | Restaurant and Food models with indexes; seed script with 5 restaurants and 40 foods | B00 | todo |
 | B02 | BACKEND | 1 | GET /api/restaurants, /:id, /:id/menu with filters and pagination; API tests | B01 | todo |

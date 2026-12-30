@@ -16,3 +16,8 @@ Append only. Record every dependency outside AGENTS.md section 5, every deviatio
 - Decision: Supersedes the previous entry. Make the repository public and apply branch protection on main: PR + 1 approval required, status checks checks (server) and checks (client) required and branch must be up to date, force pushes and deletions blocked, enforce_admins false.
 - Reason: Owner reversed the keep-private choice so protection is available on the free plan (private repos returned 403). Verified before switching that no secrets are tracked (.env never committed; .env.example holds placeholders only).
 - Affects: S02 now fully complete including protection; AGENTS.md section 14.8 active. PR approval required before merge; owner bypass (enforce_admins false) covers PR #1 whose CI cannot pass until B00/F00 add package lockfiles.
+
+## 2026-12-30 | BACKEND | Server skeleton choices (B00)
+- Decision: Server uses CommonJS with Jest/Supertest. ESLint + @eslint/js added as devDependencies only, to implement the section 9 lint loop. Root `npm run dev` starts only the server until F00 creates the client (root package.json is SHARED; FRONTEND extends it then). S03 week-0 dry run is skipped (single-run mode, AGENTS.md section 16), so B00 proceeds on S02.
+- Reason: CommonJS keeps Jest, Supertest and mongodb-memory-server setup simple on Node 20+. BACKEND must not edit client/** (section 14.1), so the client half of root dev cannot be created in B00.
+- Affects: B00; root package.json dev script; CI client job stays red until F00 lands client/package.json.
