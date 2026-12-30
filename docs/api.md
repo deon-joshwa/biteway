@@ -135,9 +135,9 @@ Password rules: minimum 8 characters. Register rejects a duplicate email with 40
 
 | Method | Endpoint | Access | Query or body | Response | Status |
 |---|---|---|---|---|---|
-| GET | `/api/restaurants` | Public | `cuisine`, `minRating`, `q`, `page`, `limit` | 200 paginated restaurants | planned |
-| GET | `/api/restaurants/:id` | Public | none | 200 `{ restaurant }` | planned |
-| GET | `/api/restaurants/:id/menu` | Public | `category`, `veg` (true or false), `maxPrice` (paise) | 200 `{ data: foods }` | planned |
+| GET | `/api/restaurants` | Public | `cuisine`, `minRating`, `q`, `page`, `limit` | 200 paginated restaurants | implemented |
+| GET | `/api/restaurants/:id` | Public | none | 200 `{ restaurant }` | implemented |
+| GET | `/api/restaurants/:id/menu` | Public | `category`, `veg` (true or false), `maxPrice` (paise) | 200 `{ data: foods }` | implemented |
 | POST | `/api/restaurants` | Admin | Restaurant fields | 201 `{ restaurant }` | planned |
 | PATCH | `/api/restaurants/:id` | Admin, or Staff for own restaurant | Any restaurant fields including `isOpen` | 200 `{ restaurant }` | planned |
 
