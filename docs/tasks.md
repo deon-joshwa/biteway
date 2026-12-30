@@ -24,7 +24,7 @@ Rule of thumb: pick the lowest-numbered `todo` task for your owner whose depende
 | F02 | FRONTEND | 1 | Restaurant detail and menu: closed badge, veg markers, availability, add-to-cart button placeholder | F01 | todo |
 | F03 | FRONTEND | 1 | Search results page with category, veg, and price filters | F01 | todo |
 | B04 | BACKEND | 2 | User model, register, login, logout, /me, profile update; bcrypt, JWT cookie, rate limit on login; tests | B00 | done |
-| B05 | BACKEND | 2 | Saved address endpoints (max 5); tests | B04 | todo |
+| B05 | BACKEND | 2 | Saved address endpoints (max 5); tests | B04 | done |
 | F04 | FRONTEND | 2 | AuthContext, register and login pages, protected routes, profile and address screens | F02 | todo |
 | B06 | BACKEND | 3 | Pricing service (paise math, delivery fee, tax, minimum order) and POST /api/orders/quote; unit tests | B02 | todo |
 | B07 | BACKEND | 3 | POST /api/orders with all checks in docs/api.md, PRICE_CHANGED handling; API tests for every failure code | B06, B04 | todo |

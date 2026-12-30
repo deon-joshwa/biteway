@@ -5,7 +5,7 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 ## Status
 - Phase 0 (Setup): in progress
 - Phase 1 (Discovery): in progress
-- Phase 2 (Accounts): not started
+- Phase 2 (Accounts): in progress
 - Phase 3 (Cart and checkout): not started
 - Phase 4 (Orders and staff): not started
 - Phase 5 (Quality and release): not started
@@ -33,3 +33,10 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: Phase 2 Accounts (B04 next). Frontend F00-F03 run in parallel on frontend/full-run.
 - Blocked by: nothing on the backend side.
 - Next step: B04 user model + register/login/logout/me with bcrypt/JWT cookie and login rate limiting.
+
+### 2026-12-30 | BACKEND | branch: backend/full-run
+- PR: pending (single backend/full-run PR opened at the end of the run)
+- Done: B04 accounts (bcrypt cost 12, httpOnly SameSite=Lax JWT cookie 24h, generic login failure, 5-failed-attempts-per-15-min rate limit per IP+email, profile update); B05 saved addresses max 5. Server lint clean, 42 tests pass, live server checks pass (seeded restaurants served, /me 401 unauthenticated).
+- In progress: Phase 3 Cart and checkout (B06 next). Frontend F04 depends on these endpoints via the api.md contract/mocks.
+- Blocked by: nothing on the backend side. Note: gh token scopes are gist/read:org/repo (no workflow) — only affects pushing .github/workflows/** changes.
+- Next step: B06 pricing service and POST /api/orders/quote with unit tests.

@@ -126,8 +126,8 @@ Order:
 | POST | `/api/auth/logout` | Customer | none | 204 and clears cookie | implemented |
 | GET | `/api/auth/me` | Customer | none | 200 `{ user }` | implemented |
 | PATCH | `/api/auth/me` | Customer | `{ name?, phone? }` | 200 `{ user }` | implemented |
-| POST | `/api/auth/me/addresses` | Customer | `{ label, line, city, pincode }` | 201 `{ user }` (max 5 addresses) | planned |
-| DELETE | `/api/auth/me/addresses/:addressId` | Customer | none | 200 `{ user }` | planned |
+| POST | `/api/auth/me/addresses` | Customer | `{ label, line, city, pincode }` | 201 `{ user }` (max 5 addresses) | implemented |
+| DELETE | `/api/auth/me/addresses/:addressId` | Customer | none | 200 `{ user }` | implemented |
 
 Password rules: minimum 8 characters. Register rejects a duplicate email with 409 `EMAIL_TAKEN`. Login failure returns 401 `INVALID_CREDENTIALS` for both unknown email and wrong password.
 

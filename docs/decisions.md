@@ -21,3 +21,8 @@ Append only. Record every dependency outside AGENTS.md section 5, every deviatio
 - Decision: Server uses CommonJS with Jest/Supertest. ESLint + @eslint/js added as devDependencies only, to implement the section 9 lint loop. Root `npm run dev` starts only the server until F00 creates the client (root package.json is SHARED; FRONTEND extends it then). S03 week-0 dry run is skipped (single-run mode, AGENTS.md section 16), so B00 proceeds on S02.
 - Reason: CommonJS keeps Jest, Supertest and mongodb-memory-server setup simple on Node 20+. BACKEND must not edit client/** (section 14.1), so the client half of root dev cannot be created in B00.
 - Affects: B00; root package.json dev script; CI client job stays red until F00 lands client/package.json.
+
+## 2026-12-30 | BACKEND | Address limit error code (B05)
+- Decision: Adding a 6th saved address returns 400 VALIDATION_ERROR with a details entry stating the maximum of 5 saved addresses.
+- Reason: docs/api.md caps addresses at 5 but defines no dedicated error code; 400 VALIDATION_ERROR is the closest mapped code in the contract's error table.
+- Affects: B05 POST /api/auth/me/addresses; FRONTEND should branch on the error code only for the documented codes and treat this as a validation message.

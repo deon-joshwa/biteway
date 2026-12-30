@@ -49,4 +49,22 @@ async function updateMe(req, res, next) {
   }
 }
 
-module.exports = { register, login, logout, me, updateMe };
+async function addAddress(req, res, next) {
+  try {
+    const user = await authService.addAddress(req.user._id, req.body);
+    return res.status(201).json({ user: authService.serializeUser(user) });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function deleteAddress(req, res, next) {
+  try {
+    const user = await authService.deleteAddress(req.user._id, req.validatedParams.addressId);
+    return res.json({ user: authService.serializeUser(user) });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+module.exports = { register, login, logout, me, updateMe, addAddress, deleteAddress };

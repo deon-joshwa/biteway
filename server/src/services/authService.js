@@ -90,6 +90,35 @@ async function updateProfile(userId, { name, phone }) {
   return user;
 }
 
+async function addAddress(userId, address) {
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new ApiError(404, 'NOT_FOUND', 'User not found.');
+  }
+  if (user.addresses.length >= 5) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Validation failed.', [
+      'addresses: Maximum of 5 saved addresses reached.',
+    ]);
+  }
+  user.addresses.push(address);
+  await user.save();
+  return user;
+}
+
+async function deleteAddress(userId, addressId) {
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new ApiError(404, 'NOT_FOUND', 'User not found.');
+  }
+  const index = user.addresses.findIndex((a) => String(a._id) === String(addressId));
+  if (index === -1) {
+    throw new ApiError(404, 'NOT_FOUND', 'Address not found.');
+  }
+  user.addresses.splice(index, 1);
+  await user.save();
+  return user;
+}
+
 module.exports = {
   serializeUser,
   signToken,
@@ -97,4 +126,6 @@ module.exports = {
   registerUser,
   loginUser,
   updateProfile,
+  addAddress,
+  deleteAddress,
 };

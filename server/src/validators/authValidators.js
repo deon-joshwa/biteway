@@ -27,4 +27,24 @@ const updateMeSchema = z
     message: 'At least one field (name or phone) is required.',
   });
 
-module.exports = { registerSchema, loginSchema, updateMeSchema };
+const addressSchema = z.object({
+  label: z.string().trim().min(1).max(50),
+  line: z.string().trim().min(1).max(200),
+  city: z.string().trim().min(1).max(100),
+  pincode: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'pincode must be 6 digits'),
+});
+
+const addressParamSchema = z.object({
+  addressId: z.string().regex(/^[a-fA-F0-9]{24}$/, 'Invalid id format'),
+});
+
+module.exports = {
+  registerSchema,
+  loginSchema,
+  updateMeSchema,
+  addressSchema,
+  addressParamSchema,
+};

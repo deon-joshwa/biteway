@@ -183,3 +183,73 @@ describe('GET/PATCH /api/auth/me and logout', () => {
     expect(meAfter.status).toBe(401);
   });
 });
+
+describe('saved addresses', () => {
+  const homeAddress = {
+    label: 'Home',
+    line: '12 Lalbagh Road',
+    city: 'Mangaluru',
+    pincode: '575003',
+  };
+
+  it('adds an address and returns it on the user', async () => {
+    const agent = request.agent(app);
+    await agent.post('/api/auth/register').send(uniqueUser('addr'));
+
+    const res = await agent.post('/api/auth/me/addresses').send(homeAddress);
+    expect(res.status).toBe(201);
+    expect(res.body.user.addresses).toHaveLength(1);
+    expect(res.body.user.addresses[0]).toMatchObject(homeAddress);
+    expect(typeof res.body.user.addresses[0].id).toBe('string');
+  });
+
+  it('rejects an invalid pincode', async () => {
+    const agent = request.agent(app);
+    await agent.post('/api/auth/register').send(uniqueUser('pincode'));
+
+    const res = await agent.post('/api/auth/me/addresses').send({ ...homeAddress, pincode: '123' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('requires authentication', async () => {
+    const res = await request(app).post('/api/auth/me/addresses').send(homeAddress);
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHENTICATED');
+  });
+
+  it('allows at most 5 addresses and rejects the 6th', async () => {
+    const agent = request.agent(app);
+    await agent.post('/api/auth/register').send(uniqueUser('maxaddr'));
+
+    for (let i = 1; i <= 5; i += 1) {
+      const res = await agent
+        .post('/api/auth/me/addresses')
+        .send({ ...homeAddress, label: `Addr ${i}` });
+      expect(res.status).toBe(201);
+    }
+
+    const sixth = await agent
+      .post('/api/auth/me/addresses')
+      .send({ ...homeAddress, label: 'Addr 6' });
+    expect(sixth.status).toBe(400);
+    expect(sixth.body.error.code).toBe('VALIDATION_ERROR');
+    expect(sixth.body.error.details.join(' ')).toContain('Maximum of 5');
+  });
+
+  it('deletes an address and 404s for a missing one', async () => {
+    const agent = request.agent(app);
+    await agent.post('/api/auth/register').send(uniqueUser('deladdr'));
+
+    const added = await agent.post('/api/auth/me/addresses').send(homeAddress);
+    const addressId = added.body.user.addresses[0].id;
+
+    const removed = await agent.delete(`/api/auth/me/addresses/${addressId}`);
+    expect(removed.status).toBe(200);
+    expect(removed.body.user.addresses).toHaveLength(0);
+
+    const missing = await agent.delete(`/api/auth/me/addresses/${addressId}`);
+    expect(missing.status).toBe(404);
+    expect(missing.body.error.code).toBe('NOT_FOUND');
+  });
+});
