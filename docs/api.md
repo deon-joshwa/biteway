@@ -121,11 +121,11 @@ Order:
 
 | Method | Endpoint | Access | Request | Response | Status |
 |---|---|---|---|---|---|
-| POST | `/api/auth/register` | Public | `{ name, email, password, phone }` | 201 `{ user }` and sets cookie | planned |
-| POST | `/api/auth/login` | Public, rate limited | `{ email, password }` | 200 `{ user }` and sets cookie | planned |
-| POST | `/api/auth/logout` | Customer | none | 204 and clears cookie | planned |
-| GET | `/api/auth/me` | Customer | none | 200 `{ user }` | planned |
-| PATCH | `/api/auth/me` | Customer | `{ name?, phone? }` | 200 `{ user }` | planned |
+| POST | `/api/auth/register` | Public | `{ name, email, password, phone }` | 201 `{ user }` and sets cookie | implemented |
+| POST | `/api/auth/login` | Public, rate limited | `{ email, password }` | 200 `{ user }` and sets cookie | implemented |
+| POST | `/api/auth/logout` | Customer | none | 204 and clears cookie | implemented |
+| GET | `/api/auth/me` | Customer | none | 200 `{ user }` | implemented |
+| PATCH | `/api/auth/me` | Customer | `{ name?, phone? }` | 200 `{ user }` | implemented |
 | POST | `/api/auth/me/addresses` | Customer | `{ label, line, city, pincode }` | 201 `{ user }` (max 5 addresses) | planned |
 | DELETE | `/api/auth/me/addresses/:addressId` | Customer | none | 200 `{ user }` | planned |
 
