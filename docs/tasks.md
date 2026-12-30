@@ -27,7 +27,7 @@ Rule of thumb: pick the lowest-numbered `todo` task for your owner whose depende
 | B05 | BACKEND | 2 | Saved address endpoints (max 5); tests | B04 | done |
 | F04 | FRONTEND | 2 | AuthContext, register and login pages, protected routes, profile and address screens | F02 | todo |
 | B06 | BACKEND | 3 | Pricing service (paise math, delivery fee, tax, minimum order) and POST /api/orders/quote; unit tests | B02 | done |
-| B07 | BACKEND | 3 | POST /api/orders with all checks in docs/api.md, PRICE_CHANGED handling; API tests for every failure code | B06, B04 | todo |
+| B07 | BACKEND | 3 | POST /api/orders with all checks in docs/api.md, PRICE_CHANGED handling; API tests for every failure code | B06, B04 | done |
 | F05 | FRONTEND | 3 | CartContext with localStorage persistence, cart page, quantity controls, mobile sticky bar | F02 | todo |
 | F06 | FRONTEND | 3 | Checkout page: calls quote, places order, shows each error code clearly, confirmation page | F05, B07 | todo |
 | B08 | BACKEND | 4 | GET /api/orders/my and /:id with ownership checks; pagination; tests | B07 | todo |

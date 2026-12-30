@@ -6,7 +6,7 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - Phase 0 (Setup): in progress
 - Phase 1 (Discovery): in progress
 - Phase 2 (Accounts): in progress
-- Phase 3 (Cart and checkout): not started
+- Phase 3 (Cart and checkout): in progress
 - Phase 4 (Orders and staff): not started
 - Phase 5 (Quality and release): not started
 
@@ -40,3 +40,10 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: Phase 3 Cart and checkout (B06 next). Frontend F04 depends on these endpoints via the api.md contract/mocks.
 - Blocked by: nothing on the backend side. Note: gh token scopes are gist/read:org/repo (no workflow) — only affects pushing .github/workflows/** changes.
 - Next step: B06 pricing service and POST /api/orders/quote with unit tests.
+
+### 2026-12-30 | BACKEND | branch: backend/full-run
+- PR: pending (single backend/full-run PR opened at the end of the run)
+- Done: B06 integer-paise pricing service (free-delivery threshold, integer tax rounding) + POST /api/orders/quote with all ordered cart checks; B07 POST /api/orders with address/phone validation in step order, PRICE_CHANGED (details.newTotal, nothing saved), snapshot items and unique order numbers. Seed script now also clears Orders. Server lint clean, 57 tests pass, live server starts against Atlas (quote correctly 401 unauthenticated).
+- In progress: Phase 4 Orders and staff (B08 next).
+- Blocked by: nothing on the backend side.
+- Next step: B08 order history/detail with ownership checks, then B09 status state machine and staff board.

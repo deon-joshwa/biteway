@@ -2,11 +2,13 @@ const mongoose = require('mongoose');
 const { connectDb, disconnectDb } = require('../config/db');
 const Restaurant = require('../models/Restaurant');
 const Food = require('../models/Food');
+const Order = require('../models/Order');
 const { restaurants, foods } = require('./seed-data');
 
 async function seed() {
   await connectDb();
 
+  await Order.deleteMany({});
   await Food.deleteMany({});
   await Restaurant.deleteMany({});
 

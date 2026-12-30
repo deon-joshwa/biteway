@@ -5,6 +5,7 @@ const app = require('../../src/app');
 const Restaurant = require('../../src/models/Restaurant');
 const Food = require('../../src/models/Food');
 const User = require('../../src/models/User');
+const Order = require('../../src/models/Order');
 const { signToken } = require('../../src/services/authService');
 
 let openRest;
@@ -189,5 +190,114 @@ describe('POST /api/orders/quote', () => {
     });
     expect(belowMin.status).toBe(409);
     expect(belowMin.body.error.code).toBe('BELOW_MINIMUM_ORDER');
+  });
+});
+
+describe('POST /api/orders', () => {
+  const address = { label: 'Home', line: '12 Lalbagh Road', city: 'Mangaluru', pincode: '575003' };
+
+  function validPayload(overrides = {}) {
+    return {
+      restaurantId: String(openRest._id),
+      items: [{ foodId: String(dosa._id), quantity: 2 }],
+      deliveryAddress: address,
+      contactPhone: '9876543210',
+      instructions: 'Ring twice',
+      expectedTotal: 16600,
+      ...overrides,
+    };
+  }
+
+  it('places an order with snapshot prices and PLACED status', async () => {
+    const agent = await customerAgent();
+    const res = await agent.post('/api/orders').send(validPayload());
+
+    expect(res.status).toBe(201);
+    expect(res.body.order.status).toBe('PLACED');
+    expect(res.body.order.orderNumber).toMatch(/^BW-\d{6}-\d{4}$/);
+    expect(res.body.order.paymentMethod).toBe('COD');
+    expect(res.body.order.total).toBe(16600);
+    expect(res.body.order.items[0]).toMatchObject({ name: 'Neer Dosa', unitPrice: 6000, quantity: 2, lineTotal: 12000 });
+    expect(res.body.order.statusHistory).toHaveLength(1);
+    expect(res.body.order.statusHistory[0].status).toBe('PLACED');
+
+    // Editing the food afterwards must not change the stored snapshot.
+    await Food.findByIdAndUpdate(dosa._id, { price: 9999 });
+    const stored = await Order.findById(res.body.order.id);
+    expect(stored.items[0].unitPrice).toBe(6000);
+    expect(stored.total).toBe(16600);
+  });
+
+  it('rejects invalid address/phone with VALIDATION_ERROR and saves nothing', async () => {
+    const agent = await customerAgent();
+
+    const badAddress = await agent.post('/api/orders').send(
+      validPayload({ deliveryAddress: { ...address, pincode: '123' } })
+    );
+    expect(badAddress.status).toBe(400);
+    expect(badAddress.body.error.code).toBe('VALIDATION_ERROR');
+
+    const badPhone = await agent.post('/api/orders').send(validPayload({ contactPhone: '123' }));
+    expect(badPhone.status).toBe(400);
+    expect(badPhone.body.error.code).toBe('VALIDATION_ERROR');
+
+    expect(await Order.countDocuments()).toBe(0);
+  });
+
+  it('requires an integer expectedTotal', async () => {
+    const agent = await customerAgent();
+    const payload = validPayload();
+    delete payload.expectedTotal;
+    const res = await agent.post('/api/orders').send(payload);
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(await Order.countDocuments()).toBe(0);
+  });
+
+  it('returns PRICE_CHANGED with the new total and saves nothing', async () => {
+    const agent = await customerAgent();
+
+    const wrongTotal = await agent.post('/api/orders').send(validPayload({ expectedTotal: 1 }));
+    expect(wrongTotal.status).toBe(409);
+    expect(wrongTotal.body.error.code).toBe('PRICE_CHANGED');
+    expect(wrongTotal.body.error.details).toEqual({ newTotal: 16600 });
+    expect(await Order.countDocuments()).toBe(0);
+
+    // Price rises in the database after the client saw 16600.
+    await Food.findByIdAndUpdate(dosa._id, { price: 7000 });
+    const changed = await agent.post('/api/orders').send(validPayload());
+    expect(changed.status).toBe(409);
+    expect(changed.body.error.details).toEqual({ newTotal: 18700 });
+    expect(await Order.countDocuments()).toBe(0);
+  });
+
+  it('still enforces cart rules on placement (below minimum, closed)', async () => {
+    const agent = await customerAgent();
+
+    const belowMin = await agent.post('/api/orders').send(
+      validPayload({ items: [{ foodId: String(cheapBite._id), quantity: 1 }], expectedTotal: 7300 })
+    );
+    expect(belowMin.status).toBe(409);
+    expect(belowMin.body.error.code).toBe('BELOW_MINIMUM_ORDER');
+
+    const closedFood = await Food.findOne({ name: 'Closed Pasta' });
+    const closed = await agent.post('/api/orders').send(
+      validPayload({ restaurantId: String(closedRest._id), items: [{ foodId: String(closedFood._id), quantity: 1 }], expectedTotal: 15750 })
+    );
+    expect(closed.status).toBe(409);
+    expect(closed.body.error.code).toBe('RESTAURANT_CLOSED');
+    expect(await Order.countDocuments()).toBe(0);
+  });
+
+  it('requires a logged-in customer', async () => {
+    const anon = await request(app).post('/api/orders').send(validPayload());
+    expect(anon.status).toBe(401);
+
+    const staffRes = await request(app)
+      .post('/api/orders')
+      .set('Cookie', await roleCookie('admin'))
+      .send(validPayload());
+    expect(staffRes.status).toBe(403);
+    expect(staffRes.body.error.code).toBe('FORBIDDEN');
   });
 });

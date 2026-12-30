@@ -1,7 +1,9 @@
 const mongoose = require('mongoose');
 const Restaurant = require('../models/Restaurant');
 const Food = require('../models/Food');
+const Order = require('../models/Order');
 const { calculatePricing } = require('./pricing');
+const { deliveryAddressFieldsSchema } = require('../validators/orderValidators');
 const { ApiError } = require('../middleware/errorHandler');
 
 /**
@@ -89,4 +91,107 @@ async function buildQuote(restaurantId, items) {
   };
 }
 
-module.exports = { resolveCart, buildQuote };
+function serializeOrder(doc) {
+  const plain = typeof doc.toObject === 'function' ? doc.toObject() : doc;
+  return {
+    id: String(plain._id),
+    orderNumber: plain.orderNumber,
+    userId: String(plain.userId),
+    restaurantId: String(plain.restaurantId),
+    items: (plain.items || []).map((item) => ({
+      foodId: String(item.foodId),
+      name: item.name,
+      unitPrice: item.unitPrice,
+      quantity: item.quantity,
+      lineTotal: item.lineTotal,
+    })),
+    deliveryAddress: {
+      label: plain.deliveryAddress.label || '',
+      line: plain.deliveryAddress.line,
+      city: plain.deliveryAddress.city,
+      pincode: plain.deliveryAddress.pincode,
+    },
+    contactPhone: plain.contactPhone,
+    instructions: plain.instructions || '',
+    paymentMethod: plain.paymentMethod,
+    subtotal: plain.subtotal,
+    deliveryFee: plain.deliveryFee,
+    tax: plain.tax,
+    discount: plain.discount,
+    total: plain.total,
+    status: plain.status,
+    statusHistory: (plain.statusHistory || []).map((entry) => ({
+      status: entry.status,
+      at: entry.at instanceof Date ? entry.at.toISOString() : entry.at,
+      by: String(entry.by),
+    })),
+    createdAt: plain.createdAt instanceof Date ? plain.createdAt.toISOString() : plain.createdAt,
+  };
+}
+
+async function nextOrderNumber() {
+  const now = new Date();
+  const pad = (value, length) => String(value).padStart(length, '0');
+  const datePart = `${pad(now.getFullYear() % 100, 2)}${pad(now.getMonth() + 1, 2)}${pad(now.getDate(), 2)}`;
+  const sequence = (await Order.countDocuments()) + 1;
+  return `BW-${datePart}-${pad(sequence, 4)}`;
+}
+
+async function createOrder(user, payload) {
+  const { restaurant, pricing } = await resolveCart(payload.restaurantId, payload.items);
+
+  const details = [];
+  const parsedAddress = deliveryAddressFieldsSchema.safeParse(payload.deliveryAddress);
+  if (!parsedAddress.success) {
+    for (const issue of parsedAddress.error.issues) {
+      details.push(`deliveryAddress.${issue.path.join('.')}: ${issue.message}`);
+    }
+  }
+  if (!/^[6-9]\d{9}$/.test(String(payload.contactPhone || ''))) {
+    details.push('contactPhone: phone must be a 10-digit Indian mobile number.');
+  }
+  if (details.length > 0) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid delivery address or contact phone.', details);
+  }
+
+  if (!Number.isInteger(payload.expectedTotal)) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Validation failed.', [
+      'expectedTotal: must be an integer amount in paise.',
+    ]);
+  }
+  if (payload.expectedTotal !== pricing.total) {
+    throw new ApiError(409, 'PRICE_CHANGED', 'Prices have changed. Review the new total and confirm.', {
+      newTotal: pricing.total,
+    });
+  }
+
+  const orderFields = {
+    userId: user._id,
+    restaurantId: restaurant._id,
+    items: pricing.lines,
+    deliveryAddress: parsedAddress.data,
+    contactPhone: payload.contactPhone,
+    instructions: payload.instructions || '',
+    paymentMethod: 'COD',
+    subtotal: pricing.subtotal,
+    deliveryFee: pricing.deliveryFee,
+    tax: pricing.tax,
+    discount: pricing.discount,
+    total: pricing.total,
+    status: 'PLACED',
+    statusHistory: [{ status: 'PLACED', at: new Date(), by: user._id }],
+  };
+
+  let lastError = null;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      return await Order.create({ ...orderFields, orderNumber: await nextOrderNumber() });
+    } catch (err) {
+      if (!err || err.code !== 11000) throw err;
+      lastError = err;
+    }
+  }
+  throw lastError;
+}
+
+module.exports = { resolveCart, buildQuote, serializeOrder, createOrder };

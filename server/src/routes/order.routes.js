@@ -2,7 +2,7 @@ const express = require('express');
 const { validate } = require('../middleware/validate');
 const { auth } = require('../middleware/auth');
 const { requireRole } = require('../middleware/requireRole');
-const { quoteSchema } = require('../validators/orderValidators');
+const { quoteSchema, createOrderSchema } = require('../validators/orderValidators');
 const orderController = require('../controllers/orderController');
 
 // Route order matters: /my and /restaurant/:restaurantId must be registered
@@ -10,5 +10,6 @@ const orderController = require('../controllers/orderController');
 const router = express.Router();
 
 router.post('/quote', auth, requireRole('customer'), validate(quoteSchema), orderController.quote);
+router.post('/', auth, requireRole('customer'), validate(createOrderSchema), orderController.createOrder);
 
 module.exports = router;
