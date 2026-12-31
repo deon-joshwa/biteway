@@ -10,7 +10,7 @@ export default function StickyCartBar() {
   return (
     <Link className="sticky-cart-bar" to="/cart" aria-label={`View cart, ${count} items, ${formatPaise(subtotal)}`}>
       <span>
-        {count} {count === 1 ? 'item' : 'items'} · <span className="money">{formatPaise(subtotal)}</span>
+        {count} {count === 1 ? 'item' : 'items'}, <span className="money">{formatPaise(subtotal)}</span>
       </span>
       <span>View cart</span>
     </Link>

@@ -96,7 +96,7 @@ export default function Profile() {
     <main className="page">
       <h1>Profile</h1>
       <p className="muted">
-        {user.email} · {user.role.replace('_', ' ')}
+        {user.email}, {user.role.replace('_', ' ')}
         {user.restaurantId ? ' (own restaurant staff)' : ''}
       </p>
       {message ? (

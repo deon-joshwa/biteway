@@ -56,12 +56,12 @@ export default function Orders() {
               {prettyStatus(o.status)}
             </span>
             <p className="card-meta" style={{ marginTop: 6, marginBottom: 2 }}>
-              {restaurantNames[o.restaurantId] || 'Restaurant'} ·{' '}
+              {restaurantNames[o.restaurantId] || 'Restaurant'},{' '}
               {(o.items || []).map((i) => `${i.name} × ${i.quantity}`).join(', ')}
             </p>
             <p className="card-meta" style={{ margin: 0 }}>
-              {new Date(o.createdAt).toLocaleString('en-IN')} · <span className="money">{formatPaise(o.total)}</span>{' '}
-              · Cash on delivery
+              {new Date(o.createdAt).toLocaleString('en-IN')}, <span className="money">{formatPaise(o.total)}</span>,
+              Cash on delivery
             </p>
           </Link>
         ))}

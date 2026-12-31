@@ -93,7 +93,7 @@ export default function OrderDetail() {
         </span>
       </h1>
       <p className="muted">
-        {restaurantName || 'Restaurant'} · Placed {new Date(order.createdAt).toLocaleString('en-IN')} ·{' '}
+        {restaurantName || 'Restaurant'}, Placed {new Date(order.createdAt).toLocaleString('en-IN')},{' '}
         {isTerminal
           ? 'This order is finished — live updates have stopped.'
           : 'This page updates automatically every 30 seconds while your order is in progress.'}
@@ -135,7 +135,7 @@ export default function OrderDetail() {
           </p>
           <p className="muted" style={{ marginBottom: 0 }}>
             Phone {order.contactPhone}
-            {order.instructions ? ` · “${order.instructions}”` : ''}
+            {order.instructions ? `, “${order.instructions}”` : ''}
           </p>
 
           {canCancel ? (

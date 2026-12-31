@@ -175,6 +175,10 @@ img { display: block; max-width: 100%; }
   flex-direction: column;
 }
 .restaurant-card img { width: 100%; height: 170px; object-fit: cover; background: var(--stone); }
+/* SmartImage placeholder when both the image and its fallback fail to load */
+.img-fallback { display: block; background: var(--stone); }
+.restaurant-card .img-fallback { width: 100%; height: 170px; }
+.food-row .img-fallback { width: 104px; height: 104px; border-radius: var(--radius-sm); flex: none; }
 .restaurant-card-body { padding: 14px 16px 16px; }
 .restaurant-card h3 { margin-bottom: 2px; }
 .card-meta { color: var(--ink-soft); font-size: 14px; margin: 0; }
@@ -338,6 +342,7 @@ td select { min-height: 40px; border-radius: var(--radius-sm); border: 1px solid
 @media (max-width: 480px) {
   h1 { font-size: 32px; }
   .food-row img { width: 84px; height: 84px; }
+  .food-row .img-fallback { width: 84px; height: 84px; }
   .header-inner { gap: 8px; padding: 10px 14px; }
   .brand { font-size: 23px; }
   .main-nav { gap: 10px; font-size: 15px; }

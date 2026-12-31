@@ -8,3 +8,11 @@ Need: ...
 Why: ...
 Done when: ...
 -->
+
+## REQ-001 | from: FRONTEND | to: BACKEND | status: open | blocking: no
+Need: Replace three dead seed image URLs in `server/src/seed/seed-data.js` (HEAD-checked 2026-12-31 against all 44 unique seed image URLs; only these three return 404):
+- Restaurant **Tandoor Nights**: `https://images.unsplash.com/photo-1466978913421-501180b1ec04?auto=format&fit=crop&w=900&q=80` (404)
+- Food **Smash Burger** (Stack & Smoke): `https://images.unsplash.com/photo-1568901346375-23c9450e58cd?auto=format&fit=crop&w=900&q=80` (404)
+- Food **Pepperoni Pizza** (Nonna's Table): `https://images.unsplash.com/photo-1513104890138-7c749659a2a7?auto=format&fit=crop&w=900&q=80` (404)
+Why: Broken images in the seeded catalogue (AGENTS.md section 9.5). FRONTEND has made RestaurantCard/FoodRow resilient (onError fallback + placeholder), so this does not block PR #4; the seed data itself still needs working URLs so the real photos show.
+Done when: The three URLs above are replaced with HTTP-200 image URLs in seed-data.js, the shared DB is re-seeded (seed-data change per AGENTS.md section 16), and this REQ is marked done.

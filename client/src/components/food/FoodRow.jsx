@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useCart } from '../../context/CartContext.jsx';
+import SmartImage from '../common/SmartImage.jsx';
 import { formatPaise } from '../../utils/money.js';
 
 /**
@@ -69,7 +70,7 @@ export default function FoodRow({ food, restaurantName, orderingDisabled }) {
           </p>
         ) : null}
       </div>
-      <img src={food.image} alt="" loading="lazy" />
+      <SmartImage src={food.image} alt="" />
     </article>
   );
 }

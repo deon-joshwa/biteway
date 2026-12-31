@@ -85,8 +85,8 @@ export default function RestaurantDetail() {
       </p>
       <h1>{restaurant.name}</h1>
       <p className="muted">
-        {restaurant.cuisine.join(' · ')} — {restaurant.address}. ★ {Number(restaurant.rating).toFixed(1)} (
-        {restaurant.reviewCount} reviews) · Minimum order <span className="price">{formatPaise(restaurant.minOrder)}</span>
+        {restaurant.cuisine.join(', ')} — {restaurant.address}. ★ {Number(restaurant.rating).toFixed(1)} (
+        {restaurant.reviewCount} reviews), Minimum order <span className="price">{formatPaise(restaurant.minOrder)}</span>
       </p>
       <p>
         {restaurant.isOpen ? (
