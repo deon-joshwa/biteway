@@ -117,6 +117,12 @@ Order:
 }
 ```
 
+## Health
+
+| Method | Endpoint | Access | Request | Response | Status |
+|---|---|---|---|---|---|
+| GET | `/api/health` | Public | none | 200 `{ ok: true }` when MongoDB is connected, otherwise 503 `{ ok: false }` | implemented |
+
 ## Auth
 
 | Method | Endpoint | Access | Request | Response | Status |
