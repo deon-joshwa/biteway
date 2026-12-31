@@ -3,9 +3,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
 import Admin from '../src/pages/Admin.jsx';
+import { fakeState, setSession } from './helpers/fakeApi.js';
 
 function renderAdmin(email) {
-  localStorage.setItem('biteway_mock_session_email', email);
+  setSession(email);
   return render(
     <MemoryRouter>
       <AuthProvider>
@@ -17,10 +18,10 @@ function renderAdmin(email) {
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('biteway_mock_orders_v1', '[]');
+  fakeState.orders = [];
 });
 
-describe('Admin (F08, mock API)', () => {
+describe('Admin (F08, real API)', () => {
   it('blocks customers from the staff/admin board', async () => {
     renderAdmin('customer@example.com');
     expect(await screen.findByText('Staff or admin account required')).toBeInTheDocument();

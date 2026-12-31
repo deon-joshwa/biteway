@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Orders from '../src/pages/Orders.jsx';
 import { useOrderPolling } from '../src/hooks/useOrderPolling.js';
 import * as orderApi from '../src/services/orderApi.js';
-import { RESTAURANTS } from '../src/mocks/mockData.js';
+import { RESTAURANTS, fakeState, setSession } from './helpers/fakeApi.js';
 
 const CUSTOMER_ID = '665f1a2b3c4d5e6f7a8b9e01';
 
@@ -33,11 +33,11 @@ function seedOrder(status = 'CONFIRMED') {
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('biteway_mock_session_email', 'customer@example.com');
-  localStorage.setItem('biteway_mock_orders_v1', JSON.stringify([seedOrder()]));
+  setSession('customer@example.com');
+  fakeState.orders = [seedOrder()];
 });
 
-describe('Orders (F07, mock API)', () => {
+describe('Orders (F07, real API)', () => {
   it('lists my orders newest-first with status and total', async () => {
     render(
       <MemoryRouter>
@@ -50,17 +50,19 @@ describe('Orders (F07, mock API)', () => {
   });
 
   it('polls a non-terminal order and stops after it turns terminal', async () => {
-    localStorage.setItem('biteway_mock_orders_v1', JSON.stringify([seedOrder('PLACED')]));
+    fakeState.orders = [seedOrder('PLACED')];
     const spy = vi.spyOn(orderApi, 'get');
     try {
       const { result } = renderHook(() => useOrderPolling('order-test-1', { intervalMs: 250 }));
       await waitFor(() => expect(result.current.order?.status).toBe('PLACED'));
       await waitFor(() => expect(spy.mock.calls.length).toBeGreaterThanOrEqual(3), { timeout: 4000 });
 
-      const stored = JSON.parse(localStorage.getItem('biteway_mock_orders_v1'));
-      stored[0].status = 'DELIVERED';
-      stored[0].statusHistory.push({ status: 'DELIVERED', at: new Date().toISOString(), by: CUSTOMER_ID });
-      localStorage.setItem('biteway_mock_orders_v1', JSON.stringify(stored));
+      fakeState.orders[0].status = 'DELIVERED';
+      fakeState.orders[0].statusHistory.push({
+        status: 'DELIVERED',
+        at: new Date().toISOString(),
+        by: CUSTOMER_ID,
+      });
 
       await waitFor(() => expect(result.current.order?.status).toBe('DELIVERED'), { timeout: 4000 });
       const callsAtTerminal = spy.mock.calls.length;

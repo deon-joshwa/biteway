@@ -5,13 +5,13 @@ import { AuthProvider } from '../src/context/AuthContext.jsx';
 import { CartProvider } from '../src/context/CartContext.jsx';
 import Checkout from '../src/pages/Checkout.jsx';
 import OrderDetail from '../src/pages/OrderDetail.jsx';
-import { FOODS } from '../src/mocks/mockData.js';
+import { FOODS, setSession } from './helpers/fakeApi.js';
 
 const biryani = FOODS.find((f) => f.name === 'Chicken Dum Biryani');
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('biteway_mock_session_email', 'customer@example.com');
+  setSession('customer@example.com');
   localStorage.setItem(
     'biteway_cart_v1',
     JSON.stringify([
@@ -29,7 +29,7 @@ beforeEach(() => {
   );
 });
 
-describe('Checkout (F06, mock API)', () => {
+describe('Checkout (F06, real API)', () => {
   it('quotes server totals (delivery + 5% tax) and places a COD order', async () => {
     render(
       <MemoryRouter initialEntries={['/checkout']}>
@@ -47,6 +47,9 @@ describe('Checkout (F06, mock API)', () => {
     // Server quote: 17900 subtotal + 4000 delivery + 895 tax (5%) = 22795 paise.
     expect(await screen.findByText('₹227.95')).toBeInTheDocument();
     expect(screen.getByText('Tax (5%)')).toBeInTheDocument();
+    // The checkout form defaults the phone from the loaded profile; wait for
+    // that async default before placing (quote can resolve first).
+    expect(await screen.findByDisplayValue('9876543210')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
 

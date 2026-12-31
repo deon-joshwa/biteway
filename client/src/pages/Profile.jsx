@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import * as authApi from '../services/authApi.js';
 import { addressSchema, profileSchema, schemaErrors } from '../utils/validators.js';
-import { toApiError } from '../utils/apiError.js';
+import { apiErrorText } from '../utils/apiError.js';
 
 const EMPTY_ADDRESS = { label: '', line: '', city: '', pincode: '' };
 
@@ -35,7 +35,7 @@ export default function Profile() {
       setMessage('Profile saved.');
       setServerError('');
     } catch (err) {
-      setServerError(toApiError(err).message);
+      setServerError(apiErrorText(err));
     } finally {
       setBusy(false);
     }
@@ -57,7 +57,7 @@ export default function Profile() {
       setMessage('Address saved.');
       setServerError('');
     } catch (err) {
-      setServerError(toApiError(err).message);
+      setServerError(apiErrorText(err));
     } finally {
       setBusy(false);
     }
@@ -69,7 +69,7 @@ export default function Profile() {
       setUser(res.user);
       setMessage('Address removed.');
     } catch (err) {
-      setServerError(toApiError(err).message);
+      setServerError(apiErrorText(err));
     }
   }
 

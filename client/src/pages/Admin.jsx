@@ -434,7 +434,7 @@ export default function Admin() {
                           }}
                         >
                           <option value={o.status}>{prettyStatus(o.status)}</option>
-                          {nextStatuses(o.status)
+                          {nextStatuses(o.status, user.role)
                             .filter((s) => s !== o.status)
                             .map((s) => (
                               <option key={s} value={s}>

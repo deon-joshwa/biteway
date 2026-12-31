@@ -37,8 +37,14 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await authApi.logout();
-    setUser(null);
+    try {
+      await authApi.logout();
+    } catch {
+      // The real API requires a live session cookie to log out; an expired
+      // absent cookie must not leave the UI stuck signed-in.
+    } finally {
+      setUser(null);
+    }
   }, []);
 
   const applyUser = useCallback((next) => setUser(next), []);

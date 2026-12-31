@@ -14,7 +14,7 @@ export const registerSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^[+]?[0-9\s-]{10,15}$/, 'Enter a valid phone number'),
+    .regex(/^[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number'),
 });
 
 export const profileSchema = z.object({
@@ -22,7 +22,7 @@ export const profileSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^[+]?[0-9\s-]{10,15}$/, 'Enter a valid phone number'),
+    .regex(/^[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number'),
 });
 
 export const addressSchema = z.object({
@@ -36,7 +36,7 @@ export const checkoutSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^[+]?[0-9\s-]{10,15}$/, 'Enter a valid phone number'),
+    .regex(/^[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number'),
   instructions: z.string().trim().max(280, 'Keep instructions under 280 characters').optional(),
 });
 

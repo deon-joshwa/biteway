@@ -28,6 +28,10 @@ export default [
     languageOptions: { globals: { ...globals.node } },
   },
   {
+    files: ['playwright.config.js', 'e2e/**/*.js'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+  {
     files: ['tests/**/*.{js,jsx}'],
     languageOptions: {
       globals: {

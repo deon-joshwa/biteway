@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import Search from '../src/pages/Search.jsx';
 import { CartProvider } from '../src/context/CartContext.jsx';
 
-describe('Search (F03, mock API)', () => {
+describe('Search (F03, real API)', () => {
   it('returns dishes from a restaurant for a query, with the restaurant named', async () => {
     render(
       <MemoryRouter initialEntries={['/search?q=biryani']}>

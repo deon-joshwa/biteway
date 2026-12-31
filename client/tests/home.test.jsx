@@ -3,8 +3,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import Home from '../src/pages/Home.jsx';
 
-describe('Home (F01, mock API)', () => {
-  it('shows the search field and restaurant cards from the mock service', async () => {
+describe('Home (F01, real API)', () => {
+  it('shows the search field and restaurant cards from the service layer', async () => {
     render(
       <MemoryRouter>
         <Home />

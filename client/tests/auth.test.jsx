@@ -9,7 +9,7 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-describe('Login (F04, mock API)', () => {
+describe('Login (F04, real API)', () => {
   it('logs in the demo customer and returns home', async () => {
     render(
       <MemoryRouter initialEntries={['/login']}>
@@ -41,6 +41,6 @@ describe('Login (F04, mock API)', () => {
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'customer@example.com' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong-password' } });
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
-    expect(await screen.findByText('Invalid email or password')).toBeInTheDocument();
+    expect(await screen.findByText(/Invalid email or password/)).toBeInTheDocument();
   });
 });

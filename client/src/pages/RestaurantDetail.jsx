@@ -45,7 +45,9 @@ export default function RestaurantDetail() {
     let cancelled = false;
     (async () => {
       try {
-        const menu = await getMenu(id, { category, veg: vegOnly });
+        // Only send veg when the toggle is on: the real API treats veg=false
+        // as a non-veg-only filter.
+        const menu = await getMenu(id, { category, veg: vegOnly ? true : undefined });
         if (!cancelled) setFoods(menu.data || []);
       } catch {
         if (!cancelled) setError('Could not load the menu. Please try again.');

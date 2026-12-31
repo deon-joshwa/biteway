@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import FoodRow from '../components/food/FoodRow.jsx';
 import { EmptyState, ErrorState, Loading } from '../components/common/States.jsx';
 import { searchFoods } from '../services/foodApi.js';
+import { listRestaurants } from '../services/restaurantApi.js';
 import { toApiError } from '../utils/apiError.js';
 
 export default function Search() {
@@ -14,6 +15,7 @@ export default function Search() {
   const maxPriceRupees = searchParams.get('maxPrice') || '';
 
   const [results, setResults] = useState([]);
+  const [restaurantNames, setRestaurantNames] = useState({});
   const [categories, setCategories] = useState([]);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
@@ -34,13 +36,33 @@ export default function Search() {
     };
   }, []);
 
+  // The real API has no restaurantName on foods and treats veg=false as a
+  // non-veg-only filter, so only send veg when the diet filter is on and
+  // resolve names from the restaurant list by restaurantId.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await listRestaurants({ limit: 50 });
+        const names = {};
+        for (const r of res.data || []) names[r.id] = r.name;
+        if (!cancelled) setRestaurantNames(names);
+      } catch {
+        /* names are a display nicety; results below still render */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const load = useCallback(async () => {
     setStatus('loading');
     try {
       const res = await searchFoods({
         q,
         category,
-        veg: veg === 'true',
+        veg: veg === 'true' ? true : undefined,
         minPrice: minPriceRupees ? Math.round(Number(minPriceRupees) * 100) : undefined,
         maxPrice: maxPriceRupees ? Math.round(Number(maxPriceRupees) * 100) : undefined,
         limit: 50,
@@ -150,7 +172,7 @@ export default function Search() {
           </p>
           <div className="food-list">
             {results.map((f) => (
-              <FoodRow key={f.id} food={f} restaurantName={f.restaurantName} />
+              <FoodRow key={f.id} food={f} restaurantName={restaurantNames[f.restaurantId] || f.restaurantName} />
             ))}
           </div>
         </>

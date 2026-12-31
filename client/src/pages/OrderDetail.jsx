@@ -52,9 +52,13 @@ export default function OrderDetail() {
   }
 
   const isCustomerOwner = user && order.userId === user.id && user.role === 'customer';
+  // Real-API actor matrix: customers cancel own PLACED orders, staff cancel
+  // from PLACED/CONFIRMED, admins cancel from any non-terminal state.
   const canCancel =
     !isTerminal &&
-    ((isCustomerOwner && order.status === 'PLACED') || user?.role === 'admin' || user?.role === 'restaurant_staff');
+    ((isCustomerOwner && order.status === 'PLACED') ||
+      user?.role === 'admin' ||
+      (user?.role === 'restaurant_staff' && (order.status === 'PLACED' || order.status === 'CONFIRMED')));
 
   async function cancelOrder() {
     setBusy(true);

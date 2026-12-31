@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { USE_MOCKS } from '../services/apiClient.js';
 import { loginSchema, schemaErrors } from '../utils/validators.js';
 import { toApiError } from '../utils/apiError.js';
 
@@ -87,16 +86,6 @@ export default function Login() {
           New to BiteWay? <Link to="/register">Create an account</Link>
         </p>
 
-        {USE_MOCKS ? (
-          <div className="demo-box">
-            <p>
-              <strong>Demo accounts (mock mode only)</strong>
-            </p>
-            <p>Customer: customer@example.com / password123</p>
-            <p>Staff: staff@example.com / password123</p>
-            <p>Admin: admin@example.com / password123</p>
-          </div>
-        ) : null}
       </div>
     </main>
   );

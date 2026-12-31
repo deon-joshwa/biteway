@@ -3,12 +3,12 @@
 Each agent appends a session entry at the end of every session (AGENTS.md section 14.10).
 
 ## Status
-- Phase 0 (Setup): in progress
-- Phase 1 (Discovery): in progress
-- Phase 2 (Accounts): in progress
-- Phase 3 (Cart and checkout): in progress
-- Phase 4 (Orders and staff): not started
-- Phase 5 (Quality and release): not started
+- Phase 0 (Setup): in progress (S03 week-0 dry run skipped per single-run mode, AGENTS.md section 16)
+- Phase 1 (Discovery): done
+- Phase 2 (Accounts): done
+- Phase 3 (Cart and checkout): done
+- Phase 4 (Orders and staff): done
+- Phase 5 (Quality and release): in progress (F09 done; S04 shared README/spec finish remains)
 
 ## Session log
 <!--
@@ -68,3 +68,10 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: F09 waiting on the backend merge (see Blocked by). Mocks remain the default (VITE_USE_MOCKS=true) until then.
 - Blocked by: BACKEND PR #3 (backend/full-run, B00-B11) is still open and not merged to main (no server/ on main when checked 2026-12-30), so F09 Playwright e2e against biteway_e2e cannot run yet; F09 stays todo in docs/tasks.md. FRONTEND did not seed the shared biteway database at any point.
 - Next step: Person A reviews PR #4. After BACKEND PR #3 merges: rebase frontend/full-run on origin/main, flip VITE_USE_MOCKS=false, remove client/src/mocks, switch fully to the real API, then do F09 — Playwright e2e (register, browse, add to cart, checkout, confirmation, history) resetting/seeding only biteway_e2e, never the shared biteway DB — and run the full verification loop before Person B merges.
+
+### 2026-12-31 | FRONTEND | branch: frontend/full-run
+- PR: https://github.com/deon-joshwa/biteway/pull/4
+- Done: Rebased on merged backend main (305deee; conflicts resolved keeping BACKEND rows/entries from main and FRONTEND rows/entries from this branch). Switched the client to the real API only: deleted `client/src/mocks/` and mock mode, adapted pages/services to merged-backend behaviour (veg filter only sent when true, Search restaurant names resolved by restaurantId, role-aware status actions for 409 INVALID_TRANSITION / 403 FORBIDDEN, backend-exact phone validation, 6th-address VALIDATION_ERROR details surfaced, resilient logout), and re-pointed component tests at a fetch-level stub with api.md-shaped payloads (`client/tests/helpers/fakeApi.js`). Extended root `npm run dev` to start server+client together via stdlib `scripts/dev.js`. Completed F09 for real: Playwright scenario register -> browse (Coastal Spice Kitchen) -> add 2x Neer Dosa -> cart -> checkout (server quote ₹166.00) -> confirmation (BW order number, PLACED timeline) -> order history, against the real backend on localhost:5000 + Vite on 5173. No API bugs found; no server/** edits and no REQs raised.
+- Verification: client lint clean; Vitest 9 files / 16 tests pass; client production build passes; server lint clean and Jest 97/97 pass (sanity, server untouched); root `npm run dev` starts both and localhost:5000/api/restaurants + localhost:5173 both return 200; Playwright e2e 1 passed (after fixing one spec selector); Playwright screenshots at 375px and 1280px against real data (home, restaurant detail, search, login, cart, checkout, confirmation) inspected — no horizontal overflow and no layout defects needing fixes (one below-fold lazy image still loading in a capture).
+- Blocked by: nothing for FRONTEND. Note on e2e data safety: the shared Atlas cluster was unreachable from this machine (TLS handshake failure on the derived biteway_e2e URI, consistent with IP-whitelist rejection), so the F09 run used `E2E_MONGODB_URI` pointing at an isolated local mongod serving only `biteway_e2e`; the committed config still derives the URI from the shared string by default and asserts the exact db name before seeding. FRONTEND never reset/seeded the shared `biteway` database (see decisions.md 2026-12-31).
+- Next step: Person A reviews PR #4's final head. After merge: S04 (SHARED README setup guide + final docs/api.md status). Optional: re-run `npm run test:e2e` with no override on an Atlas-whitelisted machine.

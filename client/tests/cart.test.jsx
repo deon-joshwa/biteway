@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CartProvider, useCart } from '../src/context/CartContext.jsx';
 import Cart from '../src/pages/Cart.jsx';
-import { FOODS } from '../src/mocks/mockData.js';
+import { FOODS } from './helpers/fakeApi.js';
 import { MemoryRouter } from 'react-router-dom';
 
 const dosa = FOODS.find((f) => f.name === 'Neer Dosa');
