@@ -53,6 +53,8 @@ describe('Admin (F08, real API)', () => {
     fireEvent.change(screen.getByLabelText('Staff phone'), { target: { value: '9812345678' } });
     fireEvent.change(screen.getByLabelText('Staff password'), { target: { value: 'password123' } });
     const coastal = RESTAURANTS.find((r) => r.name.includes('Coastal'));
+    // Restaurant is preselected to the first restaurant so Create works immediately.
+    expect(screen.getByLabelText('Staff restaurant').value).toBe(coastal.id);
     fireEvent.change(screen.getByLabelText('Staff restaurant'), { target: { value: coastal.id } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));

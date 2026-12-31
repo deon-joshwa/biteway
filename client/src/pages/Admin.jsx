@@ -61,6 +61,7 @@ export default function Admin() {
 
   const [managedUsers, setManagedUsers] = useState([]);
   const [uForm, setUForm] = useState(EMPTY_USER);
+  const [staffNotice, setStaffNotice] = useState(null);
 
   const populateRestaurant = useCallback((r) => {
     if (!r) return;
@@ -125,6 +126,9 @@ export default function Admin() {
       if (allowed.length) {
         populateRestaurant(allowed.find((r) => r.id === selectedRestaurantId) || allowed[0]);
         setFForm((prev) => ({ ...prev, restaurantId: prev.restaurantId || allowed[0].id }));
+        if (isAdmin) {
+          setUForm((prev) => ({ ...prev, restaurantId: prev.restaurantId || allowed[0].id }));
+        }
       }
     } catch (e) {
       setError(toApiError(e).message);
@@ -204,6 +208,36 @@ export default function Admin() {
       role: uForm.role,
       ...(uForm.role === 'restaurant_staff' ? { restaurantId: uForm.restaurantId } : {}),
     };
+  }
+
+  async function submitStaffAccount(e) {
+    e.preventDefault();
+    setBusy(true);
+    setStaffNotice(null);
+    try {
+      await adminApi.createUser(userBody());
+      setUForm((prev) => ({ ...EMPTY_USER, role: prev.role }));
+      setStaffNotice({ kind: 'success', text: 'Staff account created.' });
+      await load();
+    } catch (err) {
+      setStaffNotice({ kind: 'error', text: toApiError(err).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeManagedUser(u) {
+    setBusy(true);
+    setStaffNotice(null);
+    try {
+      await adminApi.deleteUser(u.id);
+      setStaffNotice({ kind: 'success', text: 'Account deleted.' });
+      await load();
+    } catch (err) {
+      setStaffNotice({ kind: 'error', text: toApiError(err).message });
+    } finally {
+      setBusy(false);
+    }
   }
 
   const allowedRestaurants = isAdmin ? restaurants : restaurants.filter((r) => r.id === user.restaurantId);
@@ -422,15 +456,16 @@ export default function Admin() {
                 Create staff (one restaurant) or admin logins here — no script or database access needed. Staff sign
                 in with the same Log in page and can only manage their restaurant.
               </p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  withBusy(async () => {
-                    await adminApi.createUser(userBody());
-                    setUForm(EMPTY_USER);
-                  }, 'Staff account created.');
-                }}
-              >
+              {staffNotice ? (
+                <p
+                  role={staffNotice.kind === 'error' ? 'alert' : 'status'}
+                  className={staffNotice.kind === 'error' ? 'field-error' : undefined}
+                  style={staffNotice.kind === 'success' ? { color: 'var(--leaf-dark)', fontWeight: 600 } : undefined}
+                >
+                  {staffNotice.text}
+                </p>
+              ) : null}
+              <form onSubmit={submitStaffAccount}>
                 <div className="field">
                   <label htmlFor="staff-name">Full name</label>
                   <input id="staff-name" value={uForm.name} onChange={(e) => setUForm({ ...uForm, name: e.target.value })} required />
@@ -508,7 +543,7 @@ export default function Admin() {
                             className="button danger small"
                             aria-label={`Delete ${u.email}`}
                             disabled={busy || u.id === user.id}
-                            onClick={() => withBusy(() => adminApi.deleteUser(u.id), 'Account deleted.')}
+                            onClick={() => removeManagedUser(u)}
                           >
                             Delete
                           </button>
