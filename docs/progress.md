@@ -103,3 +103,10 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: local production-mode verification, then PR for owner review/merge. Manual Render dashboard steps follow the merge.
 - Blocked by: nothing. The shared DB is already seeded (5 restaurants / 44 foods); it is not re-seeded for deployment.
 - Next step: local production test (build, prod-mode server on 5000, home/deep-link/health/CSP-image checks, secure-cookie check, negative startup check), full lint/test loop, open PR.
+
+### 2026-12-31 | BACKEND | branch: deploy/fix-render-build
+- PR: https://github.com/deon-joshwa/biteway/pull/10
+- Done: First Render deploy failed at the client build step (`vite: not found`): with NODE_ENV=production set on Render, `npm ci` omits devDependencies, so Vite was never installed (server prod install had succeeded, 118 packages). Fixed the root build script to install the client with `--include=dev`; verified locally by running the root build under NODE_ENV=production.
+- In progress: PR for owner review/merge, then Render redeploy from main.
+- Blocked by: nothing. Render env vars (MONGODB_URI for biteway_render, fresh JWT_SECRET, NODE_ENV, CLIENT_ORIGIN) are owner-set in the dashboard only.
+- Next step: merge this fix to main, then Manual Deploy (or auto-deploy) on Render starting from commit 864e7e9's successor; confirm logs reach `BiteWay API listening` and /api/health passes.
