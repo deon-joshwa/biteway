@@ -91,7 +91,7 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - Next step: Person B reviews this PR; owner merges squash after approval. Then final confirmation: every tasks.md row done on main except S03 (skipped per single-run mode, AGENTS.md section 16).
 
 ### 2026-12-31 | BACKEND | branch: shared/admin-user-management
-- PR: pending (opened immediately after the frontend commit at the end of this session)
+- PR: https://github.com/deon-joshwa/biteway/pull/7
 - Done: Admin can now create/list/delete staff and admin accounts from the Admin board (no database scripts or restaurant IDs needed): backend `POST/GET/DELETE /api/admin/users` (admin-only, bcrypt-hashed passwords via the same register rules, staff require an existing restaurant, duplicate email 409, self-delete and customer-delete rejected, list excludes customers) with API tests; frontend Staff accounts section (create form with restaurant dropdown for staff, accounts table with Delete, own-row delete disabled) with fake-API handlers and a create-staff component test. Server lint clean, 106 tests pass; client lint clean, 21 tests pass, build succeeds.
 - In progress: final PR for FRONTEND review (frontend form authored by BACKEND at owner request, see decisions.md).
 - Blocked by: nothing. No open requests (REQ-001 done in PR #5).
