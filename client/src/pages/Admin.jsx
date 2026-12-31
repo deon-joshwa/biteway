@@ -4,6 +4,7 @@ import { ErrorState, Loading } from '../components/common/States.jsx';
 import * as restaurantApi from '../services/restaurantApi.js';
 import * as foodApi from '../services/foodApi.js';
 import * as orderApi from '../services/orderApi.js';
+import * as adminApi from '../services/adminApi.js';
 import { nextStatuses, prettyStatus } from '../utils/orderStatus.js';
 import { formatPaise } from '../utils/money.js';
 import { toApiError } from '../utils/apiError.js';
@@ -17,6 +18,14 @@ const EMPTY_RESTAURANT = {
   rating: '4.0',
   minOrderRupees: '99',
   isOpen: true,
+};
+const EMPTY_USER = {
+  name: '',
+  email: '',
+  phone: '',
+  password: '',
+  role: 'restaurant_staff',
+  restaurantId: '',
 };
 const EMPTY_FOOD = {
   restaurantId: '',
@@ -49,6 +58,9 @@ export default function Admin() {
 
   const [editingFoodId, setEditingFoodId] = useState(null);
   const [fForm, setFForm] = useState(EMPTY_FOOD);
+
+  const [managedUsers, setManagedUsers] = useState([]);
+  const [uForm, setUForm] = useState(EMPTY_USER);
 
   const populateRestaurant = useCallback((r) => {
     if (!r) return;
@@ -100,6 +112,14 @@ export default function Admin() {
       setFoods(foodRes.data || []);
       setOrders(orderRes.data || []);
       setError('');
+      if (isAdmin) {
+        try {
+          const usersRes = await adminApi.listUsers({ limit: 50 });
+          setManagedUsers(usersRes.data || []);
+        } catch {
+          setManagedUsers([]);
+        }
+      }
 
       const allowed = isAdmin ? rList : rList.filter((r) => r.id === user.restaurantId);
       if (allowed.length) {
@@ -172,6 +192,17 @@ export default function Admin() {
       image: fForm.image,
       isVeg: fForm.isVeg,
       isAvailable: fForm.isAvailable,
+    };
+  }
+
+  function userBody() {
+    return {
+      name: uForm.name,
+      email: uForm.email,
+      phone: uForm.phone,
+      password: uForm.password,
+      role: uForm.role,
+      ...(uForm.role === 'restaurant_staff' ? { restaurantId: uForm.restaurantId } : {}),
     };
   }
 
@@ -381,6 +412,115 @@ export default function Admin() {
               {foods.length === 0 ? <p className="muted">No food items yet. Add the first one above.</p> : null}
             </div>
           </section>
+
+          {isAdmin ? (
+            <section className="panel" aria-labelledby="admin-users-heading">
+              <h2 id="admin-users-heading" style={{ fontSize: 22 }}>
+                Staff accounts
+              </h2>
+              <p className="muted">
+                Create staff (one restaurant) or admin logins here — no script or database access needed. Staff sign
+                in with the same Log in page and can only manage their restaurant.
+              </p>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  withBusy(async () => {
+                    await adminApi.createUser(userBody());
+                    setUForm(EMPTY_USER);
+                  }, 'Staff account created.');
+                }}
+              >
+                <div className="field">
+                  <label htmlFor="staff-name">Full name</label>
+                  <input id="staff-name" value={uForm.name} onChange={(e) => setUForm({ ...uForm, name: e.target.value })} required />
+                </div>
+                <div className="field">
+                  <label htmlFor="staff-email">Staff email</label>
+                  <input id="staff-email" type="email" value={uForm.email} onChange={(e) => setUForm({ ...uForm, email: e.target.value })} required />
+                </div>
+                <div className="field">
+                  <label htmlFor="staff-phone">Staff phone</label>
+                  <input id="staff-phone" type="tel" value={uForm.phone} onChange={(e) => setUForm({ ...uForm, phone: e.target.value })} required />
+                </div>
+                <div className="field">
+                  <label htmlFor="staff-password">Staff password</label>
+                  <input
+                    id="staff-password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={uForm.password}
+                    onChange={(e) => setUForm({ ...uForm, password: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="staff-role">Account role</label>
+                  <select id="staff-role" value={uForm.role} onChange={(e) => setUForm({ ...uForm, role: e.target.value })}>
+                    <option value="restaurant_staff">Restaurant staff</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+                {uForm.role === 'restaurant_staff' ? (
+                  <div className="field">
+                    <label htmlFor="staff-restaurant">Staff restaurant</label>
+                    <select
+                      id="staff-restaurant"
+                      value={uForm.restaurantId}
+                      onChange={(e) => setUForm({ ...uForm, restaurantId: e.target.value })}
+                      required
+                    >
+                      <option value="">Choose restaurant</option>
+                      {restaurants.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
+                <button type="submit" className="button" disabled={busy}>
+                  Create account
+                </button>
+              </form>
+
+              <div className="table-wrap" style={{ marginTop: 20 }}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Email</th>
+                      <th>Role</th>
+                      <th>Restaurant</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {managedUsers.map((u) => (
+                      <tr key={u.id}>
+                        <td>{u.name}</td>
+                        <td>{u.email}</td>
+                        <td>{u.role === 'admin' ? 'Admin' : 'Restaurant staff'}</td>
+                        <td>{u.restaurantId ? restaurants.find((r) => r.id === u.restaurantId)?.name || '' : '—'}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="button danger small"
+                            aria-label={`Delete ${u.email}`}
+                            disabled={busy || u.id === user.id}
+                            onClick={() => withBusy(() => adminApi.deleteUser(u.id), 'Account deleted.')}
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {managedUsers.length === 0 ? <p className="muted">No staff or admin accounts yet besides yours.</p> : null}
+              </div>
+            </section>
+          ) : null}
 
           <section className="panel" aria-labelledby="admin-orders-heading">
             <h2 id="admin-orders-heading" style={{ fontSize: 22 }}>

@@ -1,9 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
 import Admin from '../src/pages/Admin.jsx';
-import { fakeState, setSession } from './helpers/fakeApi.js';
+import { RESTAURANTS, fakeState, setSession } from './helpers/fakeApi.js';
 
 function renderAdmin(email) {
   setSession(email);
@@ -21,6 +21,10 @@ beforeEach(() => {
   fakeState.orders = [];
 });
 
+afterEach(() => {
+  cleanup();
+});
+
 describe('Admin (F08, real API)', () => {
   it('blocks customers from the staff/admin board', async () => {
     renderAdmin('customer@example.com');
@@ -35,5 +39,25 @@ describe('Admin (F08, real API)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save food' }));
     expect(await screen.findByText('Neer Dosa Deluxe')).toBeInTheDocument();
     expect(screen.getByText('Food saved.')).toBeInTheDocument();
+  });
+
+  it('lets an admin create a staff account for a restaurant from the board', async () => {
+    renderAdmin('admin@example.com');
+
+    expect(await screen.findByText('Staff accounts')).toBeInTheDocument();
+    // Existing staff account from the fixtures is listed.
+    expect(screen.getByText('staff@example.com')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'New Staff' } });
+    fireEvent.change(screen.getByLabelText('Staff email'), { target: { value: 'newstaff@example.com' } });
+    fireEvent.change(screen.getByLabelText('Staff phone'), { target: { value: '9812345678' } });
+    fireEvent.change(screen.getByLabelText('Staff password'), { target: { value: 'password123' } });
+    const coastal = RESTAURANTS.find((r) => r.name.includes('Coastal'));
+    fireEvent.change(screen.getByLabelText('Staff restaurant'), { target: { value: coastal.id } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+    expect(await screen.findByText('Staff account created.')).toBeInTheDocument();
+    expect(screen.getByText('newstaff@example.com')).toBeInTheDocument();
   });
 });

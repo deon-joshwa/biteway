@@ -390,6 +390,49 @@ async function fakeFetch(url, options = {}) {
     return jsonResponse(200, { food });
   }
 
+  // Admin users (staff/admin account management)
+  if (path === '/api/admin/users' && method === 'GET') {
+    let items = fakeState.users.filter((u) => u.role === 'restaurant_staff' || u.role === 'admin');
+    if (sp.get('role')) items = items.filter((u) => u.role === sp.get('role'));
+    return jsonResponse(200, paginate(items.map(publicUser), sp));
+  }
+  if (path === '/api/admin/users' && method === 'POST') {
+    const email = String(body.email || '').toLowerCase();
+    if (fakeState.users.some((u) => u.email === email)) {
+      return errorResponse(409, 'EMAIL_TAKEN', 'A user with this email already exists.');
+    }
+    const role = body.role || 'restaurant_staff';
+    if (role === 'restaurant_staff' && !fakeState.restaurants.some((r) => r.id === body.restaurantId)) {
+      return errorResponse(404, 'NOT_FOUND', 'Restaurant not found.');
+    }
+    const user = {
+      id: `665f1a2b3c4d5e6f7a8b9e${Math.floor(10 + Math.random() * 89)}`,
+      name: body.name,
+      email,
+      password: body.password,
+      phone: body.phone,
+      role,
+      restaurantId: role === 'restaurant_staff' ? body.restaurantId : null,
+      addresses: [],
+    };
+    fakeState.users.push(user);
+    return jsonResponse(201, { user: publicUser(user) });
+  }
+  const adminUserMatch = path.match(/^\/api\/admin\/users\/([^/]+)$/);
+  if (adminUserMatch && method === 'DELETE') {
+    const index = fakeState.users.findIndex((u) => u.id === adminUserMatch[1]);
+    if (index === -1) return errorResponse(404, 'NOT_FOUND', 'User not found.');
+    const target = fakeState.users[index];
+    if (me && me.id === target.id) {
+      return errorResponse(400, 'VALIDATION_ERROR', 'Validation failed.', ['You cannot delete your own account.']);
+    }
+    if (target.role === 'customer') {
+      return errorResponse(400, 'VALIDATION_ERROR', 'Validation failed.', ['This endpoint manages staff/admin accounts only.']);
+    }
+    fakeState.users.splice(index, 1);
+    return jsonResponse(200, { user: publicUser(target) });
+  }
+
   // Orders (specific routes before /:id)
   if (path === '/api/orders/quote' && method === 'POST') {
     if (!me) return errorResponse(401, 'UNAUTHENTICATED', 'Authentication required.');
