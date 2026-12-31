@@ -79,7 +79,7 @@ export default function Profile() {
       <input
         id={id}
         type={type}
-        value={value}
+        value={value[key] ?? ''}
         aria-describedby={errors[key] ? `${id}-error` : undefined}
         aria-invalid={Boolean(errors[key])}
         onChange={(e) => setValue({ ...value, [key]: e.target.value })}
