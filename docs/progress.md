@@ -98,7 +98,7 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - Next step: Person B reviews this PR; owner merges squash after approval. Staff creation is then: Admin board -> Staff accounts -> fill form -> Create account.
 
 ### 2026-12-31 | BACKEND | branch: deploy/render
-- PR: pending (opened immediately after the deploy commit at the end of this session)
+- PR: https://github.com/deon-joshwa/biteway/pull/9
 - Done: Render single-service deployment implemented — Express serves the built client in production only (SPA fallback, JSON 404s preserved for /api/*), helmet CSP keeps defaults plus https: images, GET /api/health (200 {ok:true} when MongoDB connected, else 503 {ok:false}), production startup guards for JWT_SECRET/MONGODB_URI with no localhost fallback, root build/start scripts, .nvmrc (Node 20). Owner pre-did Atlas (dedicated biteway_render user, network access) in preparation.
 - In progress: local production-mode verification, then PR for owner review/merge. Manual Render dashboard steps follow the merge.
 - Blocked by: nothing. The shared DB is already seeded (5 restaurants / 44 foods); it is not re-seeded for deployment.
