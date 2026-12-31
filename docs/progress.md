@@ -105,7 +105,7 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - Next step: local production test (build, prod-mode server on 5000, home/deep-link/health/CSP-image checks, secure-cookie check, negative startup check), full lint/test loop, open PR.
 
 ### 2026-12-31 | BACKEND | branch: deploy/fix-render-build
-- PR: pending (opened immediately after the build-fix commit at the end of this session)
+- PR: https://github.com/deon-joshwa/biteway/pull/10
 - Done: First Render deploy failed at the client build step (`vite: not found`): with NODE_ENV=production set on Render, `npm ci` omits devDependencies, so Vite was never installed (server prod install had succeeded, 118 packages). Fixed the root build script to install the client with `--include=dev`; verified locally by running the root build under NODE_ENV=production.
 - In progress: PR for owner review/merge, then Render redeploy from main.
 - Blocked by: nothing. Render env vars (MONGODB_URI for biteway_render, fresh JWT_SECRET, NODE_ENV, CLIENT_ORIGIN) are owner-set in the dashboard only.
