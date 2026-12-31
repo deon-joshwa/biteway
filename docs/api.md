@@ -154,6 +154,16 @@ Closed restaurants (`isOpen: false`) still appear in lists and menus. The client
 
 Delete is a soft delete: the item is set unavailable and kept so past orders still resolve.
 
+## Admin users
+
+Account management for staff/admin logins (admin only; public registration always creates customers). Staff accounts are linked to exactly one restaurant.
+
+| Method | Endpoint | Access | Request | Response | Status |
+|---|---|---|---|---|---|
+| POST | `/api/admin/users` | Admin | `{ name, email, password, phone, role? ('restaurant_staff' default, or 'admin'), restaurantId (required for staff) }` | 201 `{ user }` | implemented |
+| GET | `/api/admin/users` | Admin | `role`, `page`, `limit` | 200 paginated staff/admin users (customers excluded unless `role` filtering later changes this) | implemented |
+| DELETE | `/api/admin/users/:id` | Admin | none | 200 `{ user }` (deleted account snapshot; cannot delete your own account or a customer via this endpoint) | implemented |
+
 ## Orders
 
 Route order matters in Express. Register these before `GET /api/orders/:id`, or `my` and `restaurant` will be read as order IDs: `GET /api/orders/my`, then `GET /api/orders/restaurant/:restaurantId`, then `GET /api/orders/:id`.
