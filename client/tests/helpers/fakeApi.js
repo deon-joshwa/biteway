@@ -397,6 +397,12 @@ async function fakeFetch(url, options = {}) {
     return jsonResponse(200, paginate(items.map(publicUser), sp));
   }
   if (path === '/api/admin/users' && method === 'POST') {
+    if (!body.password || body.password.length < 8) {
+      return errorResponse(400, 'VALIDATION_ERROR', 'Validation failed.', ['password: String must contain at least 8 character(s)']);
+    }
+    if (!/^[6-9]\d{9}$/.test(body.phone || '')) {
+      return errorResponse(400, 'VALIDATION_ERROR', 'Validation failed.', ['phone: phone must be a 10-digit Indian mobile number']);
+    }
     const email = String(body.email || '').toLowerCase();
     if (fakeState.users.some((u) => u.email === email)) {
       return errorResponse(409, 'EMAIL_TAKEN', 'A user with this email already exists.');

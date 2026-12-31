@@ -7,7 +7,7 @@ import * as orderApi from '../services/orderApi.js';
 import * as adminApi from '../services/adminApi.js';
 import { nextStatuses, prettyStatus } from '../utils/orderStatus.js';
 import { formatPaise } from '../utils/money.js';
-import { toApiError } from '../utils/apiError.js';
+import { apiErrorText, toApiError } from '../utils/apiError.js';
 
 const EMPTY_RESTAURANT = {
   name: '',
@@ -220,7 +220,7 @@ export default function Admin() {
       setStaffNotice({ kind: 'success', text: 'Staff account created.' });
       await load();
     } catch (err) {
-      setStaffNotice({ kind: 'error', text: toApiError(err).message });
+      setStaffNotice({ kind: 'error', text: apiErrorText(err) });
     } finally {
       setBusy(false);
     }
@@ -234,7 +234,7 @@ export default function Admin() {
       setStaffNotice({ kind: 'success', text: 'Account deleted.' });
       await load();
     } catch (err) {
-      setStaffNotice({ kind: 'error', text: toApiError(err).message });
+      setStaffNotice({ kind: 'error', text: apiErrorText(err) });
     } finally {
       setBusy(false);
     }
