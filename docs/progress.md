@@ -8,7 +8,7 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - Phase 2 (Accounts): done
 - Phase 3 (Cart and checkout): done
 - Phase 4 (Orders and staff): done
-- Phase 5 (Quality and release): in progress (F09 done; S04 shared README/spec finish remains)
+- Phase 5 (Quality and release): done (pending this PR merge)
 
 ## Session log
 <!--
@@ -82,3 +82,10 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - Verification: client lint clean; Vitest 10 files / 18 tests pass (incl. new smartImage fallback tests); production build passes; Playwright e2e re-run passes against the real backend; browser check on home at 375px and 1280px confirms the Tandoor Nights card loads the fallback image (complete, naturalWidth 900, no broken icon) with comma copy, no overflow.
 - Blocked by: nothing on the FRONTEND side. REQ-001 (seed image URLs) is open for BACKEND and explicitly non-blocking thanks to the client fallback.
 - Next step: Person A re-reviews the new head; merges after approval per AGENTS.md section 14.6. S04 (SHARED) after merge.
+
+### 2026-12-31 | BACKEND | branch: shared/seed-fix-and-readme
+- PR: https://github.com/deon-joshwa/biteway/pull/5
+- Done: REQ-001 resolved — replaced the three dead seed image URLs (Tandoor Nights, Smash Burger, Pepperoni Pizza) with HEAD-verified-200 replacements, re-audited all 44 unique seed image URLs (all 200), and re-seeded the shared DB (verified 0 orders / 0 users beforehand; seeded 5 restaurants / 44 foods). Marked REQ-001 done in docs/requests.md. S04 completed — README rewritten as the full setup guide (install, root .env, seed-once rule, root dev command, accounts/roles, e2e biteway_e2e safety, commands, troubleshooting) and docs/api.md statuses confirmed all implemented; S04 row set done.
+- In progress: final PR for B review; after merge, Phase 5 complete and S04 done on main.
+- Blocked by: nothing. REQ-001 was the only open request and is resolved in this branch.
+- Next step: Person B reviews this PR; owner merges squash after approval. Then final confirmation: every tasks.md row done on main except S03 (skipped per single-run mode, AGENTS.md section 16).
