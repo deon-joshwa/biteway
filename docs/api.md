@@ -121,13 +121,13 @@ Order:
 
 | Method | Endpoint | Access | Request | Response | Status |
 |---|---|---|---|---|---|
-| POST | `/api/auth/register` | Public | `{ name, email, password, phone }` | 201 `{ user }` and sets cookie | planned |
-| POST | `/api/auth/login` | Public, rate limited | `{ email, password }` | 200 `{ user }` and sets cookie | planned |
-| POST | `/api/auth/logout` | Customer | none | 204 and clears cookie | planned |
-| GET | `/api/auth/me` | Customer | none | 200 `{ user }` | planned |
-| PATCH | `/api/auth/me` | Customer | `{ name?, phone? }` | 200 `{ user }` | planned |
-| POST | `/api/auth/me/addresses` | Customer | `{ label, line, city, pincode }` | 201 `{ user }` (max 5 addresses) | planned |
-| DELETE | `/api/auth/me/addresses/:addressId` | Customer | none | 200 `{ user }` | planned |
+| POST | `/api/auth/register` | Public | `{ name, email, password, phone }` | 201 `{ user }` and sets cookie | implemented |
+| POST | `/api/auth/login` | Public, rate limited | `{ email, password }` | 200 `{ user }` and sets cookie | implemented |
+| POST | `/api/auth/logout` | Customer | none | 204 and clears cookie | implemented |
+| GET | `/api/auth/me` | Customer | none | 200 `{ user }` | implemented |
+| PATCH | `/api/auth/me` | Customer | `{ name?, phone? }` | 200 `{ user }` | implemented |
+| POST | `/api/auth/me/addresses` | Customer | `{ label, line, city, pincode }` | 201 `{ user }` (max 5 addresses) | implemented |
+| DELETE | `/api/auth/me/addresses/:addressId` | Customer | none | 200 `{ user }` | implemented |
 
 Password rules: minimum 8 characters. Register rejects a duplicate email with 409 `EMAIL_TAKEN`. Login failure returns 401 `INVALID_CREDENTIALS` for both unknown email and wrong password.
 
@@ -135,11 +135,11 @@ Password rules: minimum 8 characters. Register rejects a duplicate email with 40
 
 | Method | Endpoint | Access | Query or body | Response | Status |
 |---|---|---|---|---|---|
-| GET | `/api/restaurants` | Public | `cuisine`, `minRating`, `q`, `page`, `limit` | 200 paginated restaurants | planned |
-| GET | `/api/restaurants/:id` | Public | none | 200 `{ restaurant }` | planned |
-| GET | `/api/restaurants/:id/menu` | Public | `category`, `veg` (true or false), `maxPrice` (paise) | 200 `{ data: foods }` | planned |
-| POST | `/api/restaurants` | Admin | Restaurant fields | 201 `{ restaurant }` | planned |
-| PATCH | `/api/restaurants/:id` | Admin, or Staff for own restaurant | Any restaurant fields including `isOpen` | 200 `{ restaurant }` | planned |
+| GET | `/api/restaurants` | Public | `cuisine`, `minRating`, `q`, `page`, `limit` | 200 paginated restaurants | implemented |
+| GET | `/api/restaurants/:id` | Public | none | 200 `{ restaurant }` | implemented |
+| GET | `/api/restaurants/:id/menu` | Public | `category`, `veg` (true or false), `maxPrice` (paise) | 200 `{ data: foods }` | implemented |
+| POST | `/api/restaurants` | Admin | Restaurant fields | 201 `{ restaurant }` | implemented |
+| PATCH | `/api/restaurants/:id` | Admin, or Staff for own restaurant | Any restaurant fields including `isOpen` | 200 `{ restaurant }` | implemented |
 
 Closed restaurants (`isOpen: false`) still appear in lists and menus. The client shows them as closed and disables ordering.
 
@@ -147,10 +147,10 @@ Closed restaurants (`isOpen: false`) still appear in lists and menus. The client
 
 | Method | Endpoint | Access | Query or body | Response | Status |
 |---|---|---|---|---|---|
-| GET | `/api/foods` | Public | `q`, `category`, `veg`, `minPrice`, `maxPrice`, `page`, `limit` | 200 paginated foods | planned |
-| POST | `/api/foods` | Admin, or Staff for own restaurant | `{ restaurantId, name, description, category, price, image, isVeg, isAvailable? }` | 201 `{ food }` | planned |
-| PATCH | `/api/foods/:id` | Admin, or Staff for own restaurant | Any food fields, including `isAvailable` | 200 `{ food }` | planned |
-| DELETE | `/api/foods/:id` | Admin, or Staff for own restaurant | none | 200 `{ food }` with `isAvailable: false` | planned |
+| GET | `/api/foods` | Public | `q`, `category`, `veg`, `minPrice`, `maxPrice`, `page`, `limit` | 200 paginated foods | implemented |
+| POST | `/api/foods` | Admin, or Staff for own restaurant | `{ restaurantId, name, description, category, price, image, isVeg, isAvailable? }` | 201 `{ food }` | implemented |
+| PATCH | `/api/foods/:id` | Admin, or Staff for own restaurant | Any food fields, including `isAvailable` | 200 `{ food }` | implemented |
+| DELETE | `/api/foods/:id` | Admin, or Staff for own restaurant | none | 200 `{ food }` with `isAvailable: false` | implemented |
 
 Delete is a soft delete: the item is set unavailable and kept so past orders still resolve.
 
@@ -160,13 +160,13 @@ Route order matters in Express. Register these before `GET /api/orders/:id`, or 
 
 | Method | Endpoint | Access | Request | Response | Status |
 |---|---|---|---|---|---|
-| POST | `/api/orders/quote` | Customer | `{ restaurantId, items: [{ foodId, quantity }] }` | 200 `{ subtotal, deliveryFee, tax, discount, total, lines: [...] }`, no save | planned |
-| POST | `/api/orders` | Customer | `{ restaurantId, items, deliveryAddress, contactPhone, instructions?, expectedTotal }` | 201 `{ order }` | planned |
-| GET | `/api/orders/my` | Customer | `page`, `limit` | 200 paginated orders, newest first | planned |
-| GET | `/api/orders/:id` | Owner, Staff for own restaurant, or Admin | none | 200 `{ order }` | planned |
-| GET | `/api/orders/restaurant/:restaurantId` | Staff for own restaurant, or Admin | `status`, `page`, `limit` | 200 paginated orders | planned |
-| PATCH | `/api/orders/:id/status` | Staff for own restaurant, or Admin | `{ status }` | 200 `{ order }` | planned |
-| GET | `/api/admin/orders` | Admin | `status`, `from`, `to`, `page`, `limit` | 200 paginated orders | planned |
+| POST | `/api/orders/quote` | Customer | `{ restaurantId, items: [{ foodId, quantity }] }` | 200 `{ subtotal, deliveryFee, tax, discount, total, lines: [...] }`, no save | implemented |
+| POST | `/api/orders` | Customer | `{ restaurantId, items, deliveryAddress, contactPhone, instructions?, expectedTotal }` | 201 `{ order }` | implemented |
+| GET | `/api/orders/my` | Customer | `page`, `limit` | 200 paginated orders, newest first | implemented |
+| GET | `/api/orders/:id` | Owner, Staff for own restaurant, or Admin | none | 200 `{ order }` | implemented |
+| GET | `/api/orders/restaurant/:restaurantId` | Staff for own restaurant, or Admin | `status`, `page`, `limit` | 200 paginated orders | implemented |
+| PATCH | `/api/orders/:id/status` | Staff for own restaurant, or Admin | `{ status }` | 200 `{ order }` | implemented |
+| GET | `/api/admin/orders` | Admin | `status`, `from`, `to`, `page`, `limit` | 200 paginated orders | implemented |
 
 ### Placing an order
 
