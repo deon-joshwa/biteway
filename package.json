@@ -6,6 +6,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "npm --prefix server run dev"
+    "dev": "node scripts/dev.js",
+    "test:e2e": "npm --prefix client run test:e2e"
   }
 }

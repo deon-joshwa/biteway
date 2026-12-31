@@ -1,0 +1,76 @@
+import { useState } from 'react';
+import { useCart } from '../../context/CartContext.jsx';
+import SmartImage from '../common/SmartImage.jsx';
+import { formatPaise } from '../../utils/money.js';
+
+/**
+ * Horizontal food row (AGENTS.md section 11: text left, image right on mobile).
+ * Add-to-cart wired to CartContext in F05 (was a placeholder in F02).
+ */
+export default function FoodRow({ food, restaurantName, orderingDisabled }) {
+  const cart = useCart();
+  const [error, setError] = useState('');
+  const quantity = cart.quantityOf(food.id);
+  const unavailable = !food.isAvailable;
+
+  function add() {
+    setError('');
+    try {
+      cart.addItem({ ...food, restaurantName: restaurantName || food.restaurantName || null });
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  return (
+    <article className="food-row">
+      <div className="food-row-text">
+        <p style={{ marginBottom: 4, display: 'flex', gap: 8, alignItems: 'center' }}>
+          {food.isVeg ? (
+            <span className="veg-mark" aria-label="Vegetarian" title="Vegetarian">●</span>
+          ) : (
+            <span className="nonveg-mark" aria-label="Non-vegetarian" title="Non-vegetarian">▲</span>
+          )}
+          <span className="badge price money">{formatPaise(food.price)}</span>
+          {restaurantName ? <span className="badge open">{restaurantName}</span> : null}
+        </p>
+        <h3>{food.name}</h3>
+        <p className="card-meta" style={{ marginBottom: 0 }}>{food.description}</p>
+        <div className="row-actions">
+          {unavailable ? (
+            <button type="button" className="button secondary small" disabled>
+              Unavailable
+            </button>
+          ) : quantity ? (
+            <span className="qty-controls" aria-label={`Quantity for ${food.name}`}>
+              <button type="button" onClick={() => cart.decrement(food.id)} aria-label={`Decrease quantity of ${food.name}`}>
+                −
+              </button>
+              <span className="qty-value">{quantity}</span>
+              <button type="button" onClick={() => cart.increment(food)} aria-label={`Increase quantity of ${food.name}`}>
+                +
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="button small"
+              disabled={orderingDisabled}
+              onClick={add}
+              title={orderingDisabled ? 'Restaurant is closed' : undefined}
+            >
+              Add to cart
+            </button>
+          )}
+          {unavailable ? <span className="muted">Not available right now</span> : null}
+        </div>
+        {error ? (
+          <p className="field-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
+      <SmartImage src={food.image} alt="" />
+    </article>
+  );
+}

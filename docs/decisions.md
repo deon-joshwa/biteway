@@ -36,3 +36,68 @@ Append only. Record every dependency outside AGENTS.md section 5, every deviatio
 - Decision: B11 hardening (helmet, CORS from env, 100kb body limit, generic 500s) is implemented and regression-tested in this backend run. The F09-dependent part (fixing API bugs found by the frontend Playwright test) cannot run yet: F09 executes only after this backend PR merges. Those fixes will be handled post-merge via docs/requests.md on a follow-up backend branch if F09 exposes any.
 - Reason: Single-run order in RUN_PLAN.pdf puts F09 after the backend merge; AGENTS.md section 16 keeps the backend deadline to B11 in this run.
 - Affects: B11 (marked done for hardening in this PR; F09 bugfix loop remains open until F09 runs, tracked via docs/requests.md if needed).
+
+## 2026-12-30 | FRONTEND | Mock mode is the default until BACKEND merges
+- Decision: The client defaults to mock services (`VITE_USE_MOCKS=true` in client/.env.example) because the BACKEND pull request is not yet on main. Pages call the service layer only; flipping the env flag after the backend merge switches to the real `/api` (keeping the Vite proxy), then mocks are removed in F09.
+- Reason: AGENTS.md section 16 single-run mode: FRONTEND builds against mocks until BACKEND is on main; the backend PR had not merged when frontend/full-run started, so F09 stays gated on that merge.
+- Affects: F01-F08 (all pages use services, never mocks directly); F09 switch-over.
+
+## 2026-12-30 | FRONTEND | Mock catalogue shape and demo images
+- Decision: Mock data mirrors docs/api.md object shapes exactly (5 restaurants, 40 foods, integer paise) and uses Unsplash food photo URLs as `image` values, so pages render identically against mocks and the real API.
+- Reason: The FRONTEND builds against mocks until B02/B03 merge (AGENTS.md section 14.9); identical shapes make the F09 switch a flag flip, not a rewrite.
+- Affects: F01-F03 pages and components; removed with mocks in F09.
+
+## 2026-12-30 | FRONTEND | Menu filters go through the restaurant menu endpoint
+- Decision: RestaurantDetail loads categories from one unfiltered menu call, then refetches through `GET /api/restaurants/:id/menu` with `category`/`veg` query params (docs/api.md) whenever filters change. Closed restaurants still show the menu with ordering disabled.
+- Reason: Keeps the client honest to the B02 contract while F02 ships the add-to-cart button as a placeholder (real cart is F05).
+- Affects: F02 page; FoodRow gains real cart wiring in F05.
+
+## 2026-12-30 | FRONTEND | Screenshot verification uses Playwright device emulation
+- Decision: Phase screenshots are taken with Playwright at 375px and 1280px viewports (plus a scrollWidth overflow check). Edge headless `--window-size=375` was rejected for this: its minimum window width crops the page and falsely suggested horizontal overflow that Playwright emulation shows does not exist.
+- Reason: AGENTS.md section 9 requires Playwright screenshots at 375px and 1280px; correct mobile emulation matters more than the tool used to discover the artefact. Five mock image URLs that returned 404 were replaced with verified-working Unsplash IDs found in the same review.
+- Affects: Verification loop for F01-F08; F09 Playwright e2e setup.
+
+## 2026-12-30 | FRONTEND | Mock auth persists demo session in localStorage
+- Decision: Mock register/login/profile/address state persists in localStorage (registered users, demo-user overrides, session email) behind the same authApi signatures as the real cookie endpoints; demo accounts (customer/staff/admin) are shown on the mock login page. Login failure uses one identical message for unknown email and wrong password, per docs/api.md.
+- Reason: F04 needs refresh-stable profile/address behaviour against mocks until B04/B05 merge, without changing any page code at the F09 switch-over.
+- Affects: F04 pages/context; real API replaces exactly these service functions in F09, mock storage is removed.
+
+## 2026-12-30 | FRONTEND | Cart stores food snapshots and enforces one restaurant
+- Decision: CartContext persists `{foodId, name, price, image, isVeg, restaurantId, restaurantName, quantity}` snapshots in localStorage (max quantity 10 per line, matching docs/api.md). Adding a food from a second restaurant is rejected in the UI with a clear-the-cart message; minimum-order and free-delivery progress use the restaurant fetched at cart page load.
+- Reason: Snapshot lines let the cart render offline/from mocks identically to the real API, and the one-restaurant rule fails fast in the UI while the server still re-validates every check at quote/place time (AGENTS.md section 2.2).
+- Affects: F05 FoodRow wiring, Cart page; F06 checkout re-quotes from food IDs only, never trusting snapshot prices.
+
+## 2026-12-30 | FRONTEND | Checkout confirms inline and re-quotes on PRICE_CHANGED
+- Decision: Successful placement shows an inline "Order placed" confirmation at /checkout (order number + cash total) and clears the cart; F07's order-detail page becomes the tracking destination. On PRICE_CHANGED the page shows the new total from error details, refreshes the quote, and only places the order after the user confirms the new total. New delivery addresses at checkout are not auto-saved (saved addresses are managed in Profile).
+- Reason: docs/api.md places the PRICE_CHANGED check last and saves nothing on mismatch; the UI must mirror that. B07 is not merged yet, so mock quote/place implements the documented check order and paise pricing exactly (delivery 4000, free at 49900+, tax 5% rounded, restaurant minimum).
+- Affects: F06 Checkout page and mock orders; F07 replaces the inline confirmation link target with order detail navigation.
+
+## 2026-12-30 | FRONTEND | Order detail is the confirmation page; polling stops on terminal states
+- Decision: Checkout navigates to /orders/:id with a placed flag, and OrderDetail doubles as the confirmation page. useOrderPolling refetches every 30 seconds only while the order is non-terminal and clears its interval permanently on DELIVERED/CANCELLED (interval is injectable for tests). Customers see a cancel action only from PLACED; staff/admin use the same PATCH status endpoint.
+- Reason: docs/api.md requires order detail polling every 30 seconds while non-terminal and stopping on terminal states; one detail page avoids a throwaway confirmation screen.
+- Affects: F07 Orders/OrderDetail, hooks/useOrderPolling, Checkout navigation; F08 board reuses the same status endpoint.
+
+## 2026-12-30 | FRONTEND | Admin edits are session-only in mock mode; staff scope is own restaurant
+- Decision: In mock mode, restaurant/food admin edits mutate the in-memory mock catalogue for the current browser session (reload resets them); orders placed in the same browser persist in localStorage and appear on the board. The Admin page gates by role: customers see a forbidden panel, restaurant_staff only sees/edits their own restaurant, its foods, and its orders, and only admins create restaurants or use the all-orders endpoint. Status changes offer only server-valid next states (src/utils/orderStatus.js mirrors docs/api.md; admin may cancel any non-terminal order).
+- Reason: Matches docs/api.md admin endpoints and AGENTS.md section 8 staff scoping until B09/B10 merge; the real API enforces the same rules server-side at switch-over.
+- Affects: F08 Admin page, restaurantApi/foodApi/orderApi admin functions, mockApi admin section.
+
+## 2026-12-31 | FRONTEND | Root dev starts server+client via a stdlib launcher
+- Decision: Root `npm run dev` now runs `node scripts/dev.js`, a dependency-free Node launcher that spawns the API (`node --watch server/src/server.js`, matching server's own dev script) and Vite (`client/node_modules/vite/bin/vite.js --port 5173 --strictPort`) together, forwarding signals and stopping both when either exits. This supersedes the B00 decision's server-only root dev script.
+- Reason: AGENTS.md section 9 requires one command to start server and client. A stdlib launcher avoids adding a `concurrently`-style dependency outside AGENTS.md section 5 and works identically on Windows/POSIX (npm shell scripts do not).
+- Affects: Root `package.json`, new `scripts/dev.js`; requires `npm install` in both `server/` and `client/` first (launcher prints that if Vite is missing).
+
+## 2026-12-31 | FRONTEND | Real-API switch-over adaptations (F09)
+- Decision: Mock mode is removed (`client/src/mocks/` deleted, no `VITE_USE_MOCKS`); the four service modules call the real `/api` only. Behavioural adaptations to the merged backend: (1) the `veg` filter is only sent when true, because the API treats `veg=false` as a non-veg-only filter (Search and RestaurantDetail previously sent boolean false); (2) Search resolves restaurant names from `GET /api/restaurants` by `restaurantId`, since real foods carry no `restaurantName`; (3) status actions follow the backend actor matrix — graph-invalid transitions surface 409 `INVALID_TRANSITION`, role-insufficient ones 403 `FORBIDDEN` — via role-aware `allowedNextStatuses` (staff cancel only from PLACED/CONFIRMED, admin from any non-terminal state, customer cancel only own PLACED); (4) phone validation matches the backend exactly (`^[6-9]\d{9}$`) so register/profile/checkout cannot submit numbers the API will reject; (5) Profile surfaces server `details` strings, so a 6th saved address shows the API's 400 `VALIDATION_ERROR` detail instead of a generic message; (6) logout always clears local sign-in state even if the session cookie has already expired (the API requires a live cookie to log out). Component tests now stub `fetch` at the HTTP boundary (`client/tests/helpers/fakeApi.js`, api.md-shaped payloads); the runtime client contains no mocks.
+- Reason: docs/api.md is the contract and the merged backend implements it as decided in the 2026-12-30 BACKEND decisions; the mock layer had encoded slightly different assumptions (veg=false meaning "no filter", staff cancel from any state, loose phone format) that only the real API exposed.
+- Affects: `client/src/services/*`, Search/RestaurantDetail/Admin/OrderDetail/Profile pages, `utils/orderStatus.js`, `utils/validators.js`, `utils/apiError.js`, `context/AuthContext.jsx`, all client component tests.
+
+## 2026-12-31 | FRONTEND | F09 e2e database: local biteway_e2e when Atlas is unreachable
+- Decision: The committed Playwright config derives the e2e URI from the shared `MONGODB_URI` (repo-root `.env`) by replacing the database name, asserts it is exactly `biteway_e2e`, and seeds it via the server seed script (environment override) before starting the backend with that URI. On this machine (2026-12-31) the shared Atlas cluster was unreachable — two ping attempts to the derived `biteway_e2e` URI failed at the TLS handshake (consistent with IP-whitelist rejection) — so this F09 run set `E2E_MONGODB_URI=mongodb://127.0.0.1:27018/biteway_e2e` against an isolated local mongod serving only that database. The shared `biteway` database was never reset or seeded by FRONTEND.
+- Reason: AGENTS.md section 9/16 require the e2e to run against its own `biteway_e2e` database, reset and seeded before the run; the safety invariant (exact db name, never the shared DB) holds in both paths, while the Atlas path depends on the test machine's IP being whitelisted.
+- Affects: `client/playwright.config.js`, `client/e2e/env.js`, `client/e2e/global-setup.js`; Person A can re-run `npm run test:e2e` with no override on an Atlas-whitelisted machine.
+
+## 2026-12-31 | FRONTEND | Broken images degrade via SmartImage fallback; copy separators use commas
+- Decision: Restaurant-card and food-row images now render through `SmartImage` (`client/src/components/common/SmartImage.jsx`): on error the image swaps once to a verified-200 fallback URL (`client/src/utils/images.js`), and if that also fails it renders a plain stone placeholder block sized by the existing card/row CSS instead of a broken-image icon. All middle-dot copy separators in `client/src` (cuisine joins and meta-line separators in RestaurantCard, RestaurantDetail, StickyCartBar, Orders, OrderDetail, Profile) are replaced with commas, per AGENTS.md section 11's copy rule.
+- Reason: Person A's PR #4 review found Tandoor Nights' seed image 404s (broken icon on home) and `join(' · ')` copy. A HEAD-check of all 44 unique seed image URLs found exactly three 404s (Tandoor Nights restaurant; Smash Burger and Pepperoni Pizza foods) — filed as REQ-001 in docs/requests.md for the BACKEND seed fix; the client fallback covers any dead URL meanwhile, including admin-entered ones.
+- Affects: `RestaurantCard`, `FoodRow`, new `SmartImage` + `utils/images.js`, `global.css` placeholder rules, the six copy files above, `tests/smartImage.test.jsx`.

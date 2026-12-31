@@ -1,0 +1,460 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useAuth } from '../context/AuthContext.jsx';
+import { ErrorState, Loading } from '../components/common/States.jsx';
+import * as restaurantApi from '../services/restaurantApi.js';
+import * as foodApi from '../services/foodApi.js';
+import * as orderApi from '../services/orderApi.js';
+import { nextStatuses, prettyStatus } from '../utils/orderStatus.js';
+import { formatPaise } from '../utils/money.js';
+import { toApiError } from '../utils/apiError.js';
+
+const EMPTY_RESTAURANT = {
+  name: '',
+  description: '',
+  cuisine: '',
+  address: '',
+  image: '',
+  rating: '4.0',
+  minOrderRupees: '99',
+  isOpen: true,
+};
+const EMPTY_FOOD = {
+  restaurantId: '',
+  name: '',
+  description: '',
+  category: '',
+  priceRupees: '',
+  image: '',
+  isVeg: false,
+  isAvailable: true,
+};
+
+export default function Admin() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const isStaff = user?.role === 'restaurant_staff';
+
+  const [restaurants, setRestaurants] = useState([]);
+  const [foods, setFoods] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [statusFilter, setStatusFilter] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const [restaurantMode, setRestaurantMode] = useState('edit'); // 'edit' | 'new'
+  const [selectedRestaurantId, setSelectedRestaurantId] = useState('');
+  const [rForm, setRForm] = useState(EMPTY_RESTAURANT);
+
+  const [editingFoodId, setEditingFoodId] = useState(null);
+  const [fForm, setFForm] = useState(EMPTY_FOOD);
+
+  const populateRestaurant = useCallback((r) => {
+    if (!r) return;
+    setSelectedRestaurantId(r.id);
+    setRestaurantMode('edit');
+    setRForm({
+      name: r.name,
+      description: r.description || '',
+      cuisine: (r.cuisine || []).join(', '),
+      address: r.address || '',
+      image: r.image || '',
+      rating: String(r.rating ?? '4.0'),
+      minOrderRupees: String(Math.round((r.minOrder || 0) / 100)),
+      isOpen: Boolean(r.isOpen),
+    });
+  }, []);
+
+  const populateFood = useCallback((f) => {
+    setEditingFoodId(f ? f.id : null);
+    setFForm(
+      f
+        ? {
+            restaurantId: f.restaurantId,
+            name: f.name,
+            description: f.description || '',
+            category: f.category || '',
+            priceRupees: String(Math.round(f.price) / 100),
+            image: f.image || '',
+            isVeg: Boolean(f.isVeg),
+            isAvailable: Boolean(f.isAvailable),
+          }
+        : EMPTY_FOOD,
+    );
+  }, []);
+
+  const load = useCallback(async () => {
+    if (!user || (!isAdmin && !isStaff)) return;
+    setLoading(true);
+    try {
+      const [resList, foodRes, orderRes] = await Promise.all([
+        restaurantApi.listRestaurants({ limit: 50 }),
+        isAdmin ? foodApi.searchFoods({ limit: 50 }) : restaurantApi.getMenu(user.restaurantId),
+        isAdmin
+          ? orderApi.adminList({ status: statusFilter, limit: 50 })
+          : orderApi.listForRestaurant(user.restaurantId, { status: statusFilter, limit: 50 }),
+      ]);
+      const rList = resList.data || [];
+      setRestaurants(rList);
+      setFoods(foodRes.data || []);
+      setOrders(orderRes.data || []);
+      setError('');
+
+      const allowed = isAdmin ? rList : rList.filter((r) => r.id === user.restaurantId);
+      if (allowed.length) {
+        populateRestaurant(allowed.find((r) => r.id === selectedRestaurantId) || allowed[0]);
+        setFForm((prev) => ({ ...prev, restaurantId: prev.restaurantId || allowed[0].id }));
+      }
+    } catch (e) {
+      setError(toApiError(e).message);
+    } finally {
+      setLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, isAdmin, isStaff, statusFilter]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (!user) return null;
+  if (!isAdmin && !isStaff) {
+    return (
+      <main className="page">
+        <h1>Admin</h1>
+        <div className="state-box" role="alert">
+          <h2>Staff or admin account required</h2>
+          <p className="muted">
+            Restaurant and food management is for staff (own restaurant only) and admins. You are signed in as a
+            customer.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  async function withBusy(fn, successMessage) {
+    setBusy(true);
+    setMessage('');
+    setError('');
+    try {
+      await fn();
+      setMessage(successMessage);
+      await load();
+    } catch (e) {
+      setError(toApiError(e).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function restaurantBody() {
+    return {
+      name: rForm.name,
+      description: rForm.description,
+      cuisine: rForm.cuisine.split(',').map((s) => s.trim()).filter(Boolean),
+      address: rForm.address,
+      image: rForm.image,
+      rating: Number(rForm.rating),
+      minOrder: Math.round(Number(rForm.minOrderRupees) * 100),
+      isOpen: rForm.isOpen,
+    };
+  }
+
+  function foodBody() {
+    return {
+      restaurantId: isStaff ? user.restaurantId : fForm.restaurantId,
+      name: fForm.name,
+      description: fForm.description,
+      category: fForm.category,
+      price: Math.round(Number(fForm.priceRupees) * 100),
+      image: fForm.image,
+      isVeg: fForm.isVeg,
+      isAvailable: fForm.isAvailable,
+    };
+  }
+
+  const allowedRestaurants = isAdmin ? restaurants : restaurants.filter((r) => r.id === user.restaurantId);
+
+  return (
+    <main className="page">
+      <h1>{isAdmin ? 'Admin' : 'Restaurant staff'} board</h1>
+      <p className="muted">
+        {isAdmin
+          ? 'Manage every restaurant and food, and move any order through its states.'
+          : 'You manage only your own restaurant, its food, and its orders.'}
+      </p>
+      {message ? (
+        <p role="status" style={{ color: 'var(--leaf-dark)', fontWeight: 600 }}>
+          {message}
+        </p>
+      ) : null}
+      {error ? (
+        <div role="alert">
+          <ErrorState message={error} onRetry={load} />
+        </div>
+      ) : null}
+      {loading ? <Loading label="Loading admin data…" /> : null}
+
+      {!loading ? (
+        <>
+          <section className="panel" aria-labelledby="admin-restaurant-heading">
+            <h2 id="admin-restaurant-heading" style={{ fontSize: 22 }}>
+              {restaurantMode === 'new' ? 'New restaurant' : 'Edit restaurant'}
+            </h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                withBusy(
+                  () => (restaurantMode === 'new' ? restaurantApi.create(restaurantBody()) : restaurantApi.update(selectedRestaurantId, restaurantBody())),
+                  restaurantMode === 'new' ? 'Restaurant created.' : 'Restaurant saved.',
+                );
+              }}
+            >
+              {isAdmin ? (
+                <div className="field">
+                  <label htmlFor="admin-restaurant-select">Restaurant</label>
+                  <select
+                    id="admin-restaurant-select"
+                    value={restaurantMode === 'new' ? '__new__' : selectedRestaurantId}
+                    onChange={(e) => {
+                      if (e.target.value === '__new__') {
+                        setRestaurantMode('new');
+                        setRForm(EMPTY_RESTAURANT);
+                      } else {
+                        const r = restaurants.find((x) => x.id === e.target.value);
+                        if (r) populateRestaurant(r);
+                      }
+                    }}
+                  >
+                    <option value="__new__">+ New restaurant</option>
+                    {restaurants.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+              <div className="field">
+                <label htmlFor="restaurant-name">Restaurant name</label>
+                <input id="restaurant-name" value={rForm.name} onChange={(e) => setRForm({ ...rForm, name: e.target.value })} required />
+              </div>
+              <div className="field">
+                <label htmlFor="restaurant-cuisine">Cuisines (comma separated)</label>
+                <input id="restaurant-cuisine" value={rForm.cuisine} onChange={(e) => setRForm({ ...rForm, cuisine: e.target.value })} placeholder="South Indian, Seafood" />
+              </div>
+              <div className="field">
+                <label htmlFor="restaurant-address">Address</label>
+                <input id="restaurant-address" value={rForm.address} onChange={(e) => setRForm({ ...rForm, address: e.target.value })} />
+              </div>
+              <div className="field">
+                <label htmlFor="restaurant-description">Description</label>
+                <textarea id="restaurant-description" value={rForm.description} onChange={(e) => setRForm({ ...rForm, description: e.target.value })} />
+              </div>
+              <div className="field">
+                <label htmlFor="restaurant-image">Image URL</label>
+                <input id="restaurant-image" value={rForm.image} onChange={(e) => setRForm({ ...rForm, image: e.target.value })} />
+              </div>
+              <div className="field">
+                <label htmlFor="restaurant-rating">Rating</label>
+                <input id="restaurant-rating" type="number" step="0.1" min="0" max="5" value={rForm.rating} onChange={(e) => setRForm({ ...rForm, rating: e.target.value })} />
+              </div>
+              <div className="field">
+                <label htmlFor="restaurant-minorder">Minimum order (₹)</label>
+                <input id="restaurant-minorder" type="number" min="0" step="1" value={rForm.minOrderRupees} onChange={(e) => setRForm({ ...rForm, minOrderRupees: e.target.value })} />
+              </div>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 14 }}>
+                <input type="checkbox" checked={rForm.isOpen} onChange={(e) => setRForm({ ...rForm, isOpen: e.target.checked })} />
+                <span>Open for orders</span>
+              </label>
+              <button type="submit" className="button" disabled={busy}>
+                {restaurantMode === 'new' ? 'Create restaurant' : 'Save restaurant'}
+              </button>
+            </form>
+          </section>
+
+          <section className="panel" aria-labelledby="admin-food-heading">
+            <h2 id="admin-food-heading" style={{ fontSize: 22 }}>
+              {editingFoodId ? 'Edit food' : 'Add food'}
+            </h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                withBusy(
+                  () => (editingFoodId ? foodApi.update(editingFoodId, foodBody()) : foodApi.create(foodBody())),
+                  editingFoodId ? 'Food saved.' : 'Food added.',
+                );
+              }}
+            >
+              {isAdmin ? (
+                <div className="field">
+                  <label htmlFor="food-restaurant">Restaurant</label>
+                  <select id="food-restaurant" value={fForm.restaurantId} onChange={(e) => setFForm({ ...fForm, restaurantId: e.target.value })} required>
+                    <option value="">Choose restaurant</option>
+                    {restaurants.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+              <div className="field">
+                <label htmlFor="food-name">Food name</label>
+                <input id="food-name" value={fForm.name} onChange={(e) => setFForm({ ...fForm, name: e.target.value })} required />
+              </div>
+              <div className="field">
+                <label htmlFor="food-category">Category</label>
+                <input id="food-category" value={fForm.category} onChange={(e) => setFForm({ ...fForm, category: e.target.value })} placeholder="Biryani" />
+              </div>
+              <div className="field">
+                <label htmlFor="food-price">Price (₹)</label>
+                <input id="food-price" type="number" min="0" step="1" value={fForm.priceRupees} onChange={(e) => setFForm({ ...fForm, priceRupees: e.target.value })} required />
+              </div>
+              <div className="field">
+                <label htmlFor="food-description">Description</label>
+                <textarea id="food-description" value={fForm.description} onChange={(e) => setFForm({ ...fForm, description: e.target.value })} />
+              </div>
+              <div className="field">
+                <label htmlFor="food-image">Image URL</label>
+                <input id="food-image" value={fForm.image} onChange={(e) => setFForm({ ...fForm, image: e.target.value })} />
+              </div>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
+                <input type="checkbox" checked={fForm.isVeg} onChange={(e) => setFForm({ ...fForm, isVeg: e.target.checked })} />
+                <span>Vegetarian</span>
+              </label>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 14 }}>
+                <input type="checkbox" checked={fForm.isAvailable} onChange={(e) => setFForm({ ...fForm, isAvailable: e.target.checked })} />
+                <span>Available</span>
+              </label>
+              <button type="submit" className="button" disabled={busy}>
+                {editingFoodId ? 'Save food' : 'Add food'}
+              </button>
+              {editingFoodId ? (
+                <button type="button" className="button secondary" style={{ marginLeft: 8 }} onClick={() => populateFood(null)}>
+                  Cancel edit
+                </button>
+              ) : null}
+            </form>
+
+            <div className="table-wrap" style={{ marginTop: 20 }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Food</th>
+                    <th>Price</th>
+                    <th>Type</th>
+                    <th>Available</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {foods.map((f) => (
+                    <tr key={f.id}>
+                      <td>
+                        <strong>{f.name}</strong>
+                        {isAdmin ? <span className="card-meta" style={{ display: 'block' }}>{restaurants.find((r) => r.id === f.restaurantId)?.name || ''}</span> : null}
+                      </td>
+                      <td className="money">{formatPaise(f.price)}</td>
+                      <td>{f.isVeg ? 'Veg' : 'Non-veg'}</td>
+                      <td>{f.isAvailable ? 'Yes' : 'No'}</td>
+                      <td>
+                        <button type="button" className="button secondary small" aria-label={`Edit ${f.name}`} onClick={() => populateFood(f)}>
+                          Edit
+                        </button>{' '}
+                        <button
+                          type="button"
+                          className="button danger small"
+                          aria-label={`Delete ${f.name}`}
+                          disabled={!f.isAvailable || busy}
+                          onClick={() => withBusy(() => foodApi.remove(f.id), `${f.name} marked unavailable.`)}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {foods.length === 0 ? <p className="muted">No food items yet. Add the first one above.</p> : null}
+            </div>
+          </section>
+
+          <section className="panel" aria-labelledby="admin-orders-heading">
+            <h2 id="admin-orders-heading" style={{ fontSize: 22 }}>
+              Orders board
+            </h2>
+            <div className="field" style={{ maxWidth: 260 }}>
+              <label htmlFor="orders-status-filter">Status filter</label>
+              <select id="orders-status-filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                <option value="">All statuses</option>
+                {['PLACED', 'CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'].map((s) => (
+                  <option key={s} value={s}>
+                    {prettyStatus(s)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Order</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.map((o) => (
+                    <tr key={o.id}>
+                      <td>
+                        <strong>{o.orderNumber}</strong>
+                        <span className="card-meta" style={{ display: 'block' }}>
+                          {new Date(o.createdAt).toLocaleString('en-IN')}
+                        </span>
+                      </td>
+                      <td>{(o.items || []).map((i) => `${i.name} × ${i.quantity}`).join(', ')}</td>
+                      <td className="money">{formatPaise(o.total)}</td>
+                      <td>
+                        <label className="muted" htmlFor={`status-${o.id}`} style={{ display: 'block', fontSize: 13 }}>
+                          Move to
+                        </label>
+                        <select
+                          id={`status-${o.id}`}
+                          value={o.status}
+                          disabled={busy}
+                          onChange={(e) => {
+                            const next = e.target.value;
+                            if (next !== o.status) {
+                              withBusy(() => orderApi.updateStatus(o.id, { status: next }), `${o.orderNumber} is now ${prettyStatus(next)}.`);
+                            }
+                          }}
+                        >
+                          <option value={o.status}>{prettyStatus(o.status)}</option>
+                          {nextStatuses(o.status, user.role)
+                            .filter((s) => s !== o.status)
+                            .map((s) => (
+                              <option key={s} value={s}>
+                                {prettyStatus(s)}
+                              </option>
+                            ))}
+                        </select>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {orders.length === 0 ? <p className="muted">No orders {statusFilter ? `with status ${prettyStatus(statusFilter)}` : 'yet'}.</p> : null}
+            </div>
+            <p className="muted" style={{ marginTop: 10 }}>
+              Allowed restaurant scopes: {allowedRestaurants.map((r) => r.name).join(', ') || 'none'}.
+            </p>
+          </section>
+        </>
+      ) : null}
+    </main>
+  );
+}
