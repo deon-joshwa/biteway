@@ -16,7 +16,12 @@ function integerFromEnv(name, fallback) {
 module.exports = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: integerFromEnv('PORT', 5000),
-  mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/biteway',
+  // In production there is no localhost fallback: a missing MONGODB_URI
+  // must fail loudly at startup (server.js) instead of silently pointing
+  // at a non-existent local database.
+  mongoUri:
+    process.env.MONGODB_URI ||
+    (process.env.NODE_ENV === 'production' ? '' : 'mongodb://127.0.0.1:27017/biteway'),
   jwtSecret: process.env.JWT_SECRET || '',
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   cookieName: 'token',
