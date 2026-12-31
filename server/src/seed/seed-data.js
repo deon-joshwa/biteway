@@ -50,7 +50,7 @@ const restaurants = [
     description: 'North Indian curries, biryanis and tandoor specials.',
     cuisine: ['North Indian', 'Mughlai'],
     address: 'Frazer Town, Bengaluru',
-    image: img('photo-1466978913421-501180b1ec04'),
+    image: img('photo-1514933651103-005eec06c04b'),
     rating: 4.5,
     reviewCount: 0,
     isOpen: false,
@@ -70,7 +70,7 @@ const foods = [
   { restaurantName: 'Coastal Spice Kitchen', name: 'Mangalore Buns', description: 'Fluffy sweet banana pooris, a coastal favourite', category: 'Snacks', price: 4000, image: img('photo-1509440159596-0249088772ff'), isVeg: true, isAvailable: true },
   { restaurantName: 'Coastal Spice Kitchen', name: 'Goli Baje', description: 'Crisp mangalore bajji fritters with chutney', category: 'Snacks', price: 4500, image: img('photo-1601050690597-df0568f70950'), isVeg: true, isAvailable: true },
   // Stack & Smoke (9)
-  { restaurantName: 'Stack & Smoke', name: 'Smash Burger', description: 'Double smashed patty, cheddar, house sauce, brioche bun', category: 'Burgers', price: 18900, image: img('photo-1568901346375-23c9450e58cd'), isVeg: false, isAvailable: true },
+  { restaurantName: 'Stack & Smoke', name: 'Smash Burger', description: 'Double smashed patty, cheddar, house sauce, brioche bun', category: 'Burgers', price: 18900, image: img('photo-1550547660-d9450f859349'), isVeg: false, isAvailable: true },
   { restaurantName: 'Stack & Smoke', name: 'Double Cheeseburger', description: 'Two patties, double cheese, pickles and onions', category: 'Burgers', price: 24900, image: img('photo-1553979459-d2229ba7433b'), isVeg: false, isAvailable: true },
   { restaurantName: 'Stack & Smoke', name: 'Veggie Burger', description: 'Crisp vegetable patty with chipotle mayo', category: 'Burgers', price: 14900, image: img('photo-1520072959219-c595dc870360'), isVeg: true, isAvailable: true },
   { restaurantName: 'Stack & Smoke', name: 'Peri Peri Fries', description: 'Fries dusted with peri peri spice', category: 'Sides', price: 9900, image: img('photo-1573080496219-bb080dd4f877'), isVeg: true, isAvailable: true },
@@ -81,7 +81,7 @@ const foods = [
   { restaurantName: 'Stack & Smoke', name: 'Grilled Chicken Sandwich', description: 'Char-grilled chicken, slaw and herb mayo on ciabatta', category: 'Sandwiches', price: 17900, image: img('photo-1528735602780-2552fd46c7af'), isVeg: false, isAvailable: true },
   // Nonna's Table (9)
   { restaurantName: "Nonna's Table", name: 'Margherita Pizza', description: 'San Marzano tomato, mozzarella, fresh basil', category: 'Pizza', price: 22900, image: img('photo-1574071318508-1cdbab80d002'), isVeg: true, isAvailable: true },
-  { restaurantName: "Nonna's Table", name: 'Pepperoni Pizza', description: 'Loaded pepperoni with bubbling mozzarella', category: 'Pizza', price: 32900, image: img('photo-1513104890138-7c749659a2a7'), isVeg: false, isAvailable: true },
+  { restaurantName: "Nonna's Table", name: 'Pepperoni Pizza', description: 'Loaded pepperoni with bubbling mozzarella', category: 'Pizza', price: 32900, image: img('photo-1565299624946-b28f40a0ae38'), isVeg: false, isAvailable: true },
   { restaurantName: "Nonna's Table", name: 'Alfredo Pasta', description: 'Creamy parmesan pasta with garlic butter', category: 'Pasta', price: 21900, image: img('photo-1621996346565-e3dbc646d9a9'), isVeg: true, isAvailable: true },
   { restaurantName: "Nonna's Table", name: 'Arrabbiata Pasta', description: 'Spicy tomato pasta with basil and olive oil', category: 'Pasta', price: 19900, image: img('photo-1473093295043-cdd812d0e601'), isVeg: true, isAvailable: true },
   { restaurantName: "Nonna's Table", name: 'Garlic Bread', description: 'Wood-fired garlic bread with herb butter', category: 'Sides', price: 8900, image: img('photo-1573140247632-f8fd74997d5c'), isVeg: true, isAvailable: true },
