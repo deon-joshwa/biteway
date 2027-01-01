@@ -188,3 +188,14 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: nothing.
 - Blocked by: nothing. Email password reset remains deferred pending a provider decision.
 - Next step: done for the top-5 UX fixes scope.
+
+### 2027-01-01 | BACKEND | branch: shared/mobile-overflow
+- PR: pending (opened after this commit; owner-confirmed no-wait merge after CI)
+- Done: Three mobile polish fixes from live re-verification:
+  1. **Search mobile overflow**: Added `flex-wrap: wrap` to the badge row in FoodRow so long restaurant names (e.g., "Tandoor Nights (Closed)") wrap cleanly on 375px instead of forcing horizontal overflow.
+  2. **Mobile drawer z-index**: Raised `.menu-backdrop` to `z-index: 39` and `.header-inner` to `z-index: 50` so the BiteWay logo/brand stays crisp above the dimmed backdrop when the drawer is open.
+  3. **Eager loading for first visible images**: SmartImage now accepts a `loading` prop (defaults to 'lazy'); Search and RestaurantDetail pass `loading="eager"` for the first 3 results to prevent the empty beige box flash while lazy-loading.
+- Verification: server lint clean + 134/134 tests; client lint clean + 38/38 tests; client build clean; real Playwright e2e checkout passes; temporary Playwright spec verified at 375px/1280px: badge row wraps, drawer logo not dimmed, first 3 images eager. Dev servers verified (`/api/health` ok, web 200).
+- In progress: PR for FRONTEND review (code authored by BACKEND per owner instruction); Render re-verification after merge.
+- Blocked by: nothing.
+- Next step: merge after CI, verify Render serves new build, then done.
