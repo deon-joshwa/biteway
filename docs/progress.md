@@ -118,3 +118,10 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: PR for owner review/merge, then Render redeploy from main.
 - Blocked by: nothing. Render env vars (MONGODB_URI for biteway_render, fresh JWT_SECRET, NODE_ENV, CLIENT_ORIGIN) are owner-set in the dashboard only.
 - Next step: merge this fix to main, then Manual Deploy (or auto-deploy) on Render starting from commit 864e7e9's successor; confirm logs reach `BiteWay API listening` and /api/health passes.
+
+### 2026-12-31 | BACKEND | branch: backend/audit-seed-fixes
+- PR: https://github.com/deon-joshwa/biteway/pull/12
+- Done: Batch 2 audit fixes — replaced the three mismatched seed dish photos (Set Dosa, Prawn Curry duplicate of Chicken Biryani, Veg Biryani gravy pan) with visually checked, HEAD-200 replacements; tightened restaurant/food image validation to https URLs only. Patched the three food documents in the shared DB by name (1 matched/modified each; 0 orders and 2 users preserved; no re-seed, so restaurant/food IDs and the staff restaurant link are unchanged). Full seed-image audit after the fix: all unique URLs return 200. Live API search confirms the new URLs are served for all three dishes.
+- In progress: Batch 2 PR for review/merge, then Phase-2 backend core (reviews, coupons, ETA/hours, password change, GridFS uploads, analytics).
+- Blocked by: nothing.
+- Next step: open this PR, merge after CI (owner instruction: do not wait for B approval in this run), then start the Phase-2 backend branch.

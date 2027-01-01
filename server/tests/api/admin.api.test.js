@@ -141,6 +141,25 @@ describe('restaurant admin endpoints', () => {
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 
+  it('rejects non-https image URLs for restaurants and foods', async () => {
+    const admin = await makeUser('admin');
+
+    const badRestaurant = await request(app)
+      .post('/api/restaurants')
+      .set('Cookie', cookieFor(admin))
+      .send(restaurantPayload({ image: 'http://example.com/unsafe.jpg' }));
+    expect(badRestaurant.status).toBe(400);
+    expect(badRestaurant.body.error.code).toBe('VALIDATION_ERROR');
+    expect(badRestaurant.body.error.details.join(' ')).toContain('https');
+
+    const badFood = await request(app)
+      .post('/api/foods')
+      .set('Cookie', cookieFor(admin))
+      .send(foodPayload(openRest._id, { image: 'http://example.com/unsafe.jpg' }));
+    expect(badFood.status).toBe(400);
+    expect(badFood.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
   it('lets admin edit any restaurant and staff only their own', async () => {
     const admin = await makeUser('admin');
     const ownStaff = await makeUser('restaurant_staff', openRest._id);
