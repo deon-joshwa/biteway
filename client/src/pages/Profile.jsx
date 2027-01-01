@@ -15,6 +15,9 @@ export default function Profile() {
 
   const [addressForm, setAddressForm] = useState(EMPTY_ADDRESS);
   const [addressErrors, setAddressErrors] = useState({});
+  const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [pwErrors, setPwErrors] = useState({});
+  const [pwNotice, setPwNotice] = useState(null);
   const [busy, setBusy] = useState(false);
 
   if (!user) return null;
@@ -36,6 +39,36 @@ export default function Profile() {
       setServerError('');
     } catch (err) {
       setServerError(apiErrorText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitPassword(e) {
+    e.preventDefault();
+    const nextErrors = {};
+    if (!pwForm.currentPassword) nextErrors.currentPassword = 'Enter your current password';
+    if (!pwForm.newPassword || pwForm.newPassword.length < 8) {
+      nextErrors.newPassword = 'Password must be at least 8 characters';
+    }
+    if (pwForm.confirmPassword !== pwForm.newPassword) {
+      nextErrors.confirmPassword = 'Passwords do not match';
+    }
+    setPwErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
+    setBusy(true);
+    setPwNotice(null);
+    try {
+      const res = await authApi.changePassword({
+        currentPassword: pwForm.currentPassword,
+        newPassword: pwForm.newPassword,
+      });
+      setUser(res.user);
+      setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      setPwNotice({ kind: 'success', text: 'Password updated.' });
+    } catch (err) {
+      setPwNotice({ kind: 'error', text: apiErrorText(err) });
     } finally {
       setBusy(false);
     }
@@ -163,6 +196,30 @@ export default function Profile() {
           )}
         </section>
       </div>
+
+      <section className="panel" aria-labelledby="password-heading" style={{ marginTop: 20 }}>
+        <h2 id="password-heading" style={{ fontSize: 22 }}>
+          Change password
+        </h2>
+        <p className="muted">Other signed-in sessions stay signed in until they expire.</p>
+        {pwNotice ? (
+          <p
+            role={pwNotice.kind === 'error' ? 'alert' : 'status'}
+            className={pwNotice.kind === 'error' ? 'field-error' : undefined}
+            style={pwNotice.kind === 'success' ? { color: 'var(--leaf-dark)', fontWeight: 600 } : undefined}
+          >
+            {pwNotice.text}
+          </p>
+        ) : null}
+        <form onSubmit={submitPassword} noValidate>
+          {field('pw-current', 'currentPassword', 'Current password', pwForm, setPwForm, pwErrors, 'password')}
+          {field('pw-new', 'newPassword', 'New password', pwForm, setPwForm, pwErrors, 'password')}
+          {field('pw-confirm', 'confirmPassword', 'Confirm new password', pwForm, setPwForm, pwErrors, 'password')}
+          <button type="submit" className="button" disabled={busy}>
+            Change password
+          </button>
+        </form>
+      </section>
     </main>
   );
 }

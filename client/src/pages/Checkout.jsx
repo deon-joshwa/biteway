@@ -4,10 +4,11 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { EmptyState } from '../components/common/States.jsx';
 import * as orderApi from '../services/orderApi.js';
+import * as couponApi from '../services/couponApi.js';
 import { getRestaurant } from '../services/restaurantApi.js';
 import { checkoutSchema, schemaErrors } from '../utils/validators.js';
 import { formatPaise } from '../utils/money.js';
-import { toApiError } from '../utils/apiError.js';
+import { apiErrorText, toApiError } from '../utils/apiError.js';
 
 export const ORDER_ERROR_MESSAGES = {
   CART_EMPTY: 'Your cart is empty. Add a dish before checkout.',
@@ -20,6 +21,11 @@ export const ORDER_ERROR_MESSAGES = {
   BELOW_MINIMUM_ORDER: 'Your subtotal is below this restaurant’s minimum order.',
   VALIDATION_ERROR: 'Check the delivery address and phone number.',
   PRICE_CHANGED: 'The total changed since you saw it. Confirm the new total below.',
+  COUPON_NOT_FOUND: 'Coupon code not found.',
+  COUPON_INACTIVE: 'This coupon is no longer active.',
+  COUPON_EXPIRED: 'This coupon has expired.',
+  COUPON_MIN_NOT_MET: 'Your subtotal is below this coupon minimum.',
+  COUPON_NOT_APPLICABLE: 'This coupon does not apply to this restaurant.',
   UNAUTHENTICATED: 'Please log in to place an order.',
 };
 
@@ -44,6 +50,10 @@ export default function Checkout() {
   const [errors, setErrors] = useState({});
   const [placeError, setPlaceError] = useState('');
   const [priceChangedTo, setPriceChangedTo] = useState(null);
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCouponCode, setAppliedCouponCode] = useState('');
+  const [couponNotice, setCouponNotice] = useState(null);
+  const [couponBusy, setCouponBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const userDefaultsApplied = useRef(false);
 
@@ -67,8 +77,9 @@ export default function Checkout() {
     () => ({
       restaurantId: cart.restaurantId,
       items: cart.items.map((i) => ({ foodId: i.foodId, quantity: i.quantity })),
+      ...(appliedCouponCode ? { couponCode: appliedCouponCode } : {}),
     }),
-    [cart.items, cart.restaurantId],
+    [cart.items, cart.restaurantId, appliedCouponCode],
   );
 
   useEffect(() => {
@@ -116,7 +127,7 @@ export default function Checkout() {
     };
     // cartSignature captures every quantity/id change without refetch loops.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cartSignature]);
+  }, [cartSignature, appliedCouponCode]);
 
   if (cart.items.length === 0) {
     return (
@@ -137,6 +148,36 @@ export default function Checkout() {
     addressMode === 'saved'
       ? savedAddresses.find((a) => a.id === selectedAddressId) || savedAddresses[0]
       : newAddress;
+
+  async function applyCoupon() {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) {
+      setCouponNotice({ kind: 'error', text: 'Enter a coupon code.' });
+      return;
+    }
+    setCouponBusy(true);
+    setCouponNotice(null);
+    try {
+      const res = await couponApi.validateCoupon({
+        code,
+        restaurantId: cart.restaurantId,
+        items: cart.items.map((i) => ({ foodId: i.foodId, quantity: i.quantity })),
+      });
+      setAppliedCouponCode(res.coupon.code);
+      setCouponNotice({ kind: 'success', text: `Coupon applied: -${formatPaise(res.discount)}` });
+    } catch (err) {
+      setAppliedCouponCode('');
+      setCouponNotice({ kind: 'error', text: apiErrorText(err) });
+    } finally {
+      setCouponBusy(false);
+    }
+  }
+
+  function removeCoupon() {
+    setAppliedCouponCode('');
+    setCouponInput('');
+    setCouponNotice(null);
+  }
 
   async function placeOrder() {
     setPlaceError('');
@@ -163,6 +204,7 @@ export default function Checkout() {
         contactPhone: phone.trim(),
         instructions: instructions.trim() || undefined,
         expectedTotal,
+        ...(appliedCouponCode ? { couponCode: appliedCouponCode } : {}),
       });
       const placed = res.order;
       cart.clearCart();
@@ -348,6 +390,40 @@ export default function Checkout() {
             </div>
           ))}
 
+          <div className="field" style={{ marginTop: 12 }}>
+            <label htmlFor="checkout-coupon">Coupon code</label>
+            {appliedCouponCode ? (
+              <p>
+                <span className="badge open">{appliedCouponCode} applied</span>{' '}
+                <button type="button" className="button secondary small" onClick={removeCoupon} disabled={busy || couponBusy}>
+                  Remove
+                </button>
+              </p>
+            ) : (
+              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                <input
+                  id="checkout-coupon"
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value)}
+                  placeholder="WELCOME10"
+                  style={{ flex: 1 }}
+                />
+                <button type="button" className="button secondary" onClick={applyCoupon} disabled={couponBusy || quoteLoading}>
+                  Apply coupon
+                </button>
+              </div>
+            )}
+            {couponNotice ? (
+              <p
+                role={couponNotice.kind === 'error' ? 'alert' : 'status'}
+                className={couponNotice.kind === 'error' ? 'field-error' : undefined}
+                style={couponNotice.kind === 'success' ? { color: 'var(--leaf-dark)', fontWeight: 600 } : undefined}
+              >
+                {couponNotice.text}
+              </p>
+            ) : null}
+          </div>
+
           {quoteLoading ? <p className="muted">Getting the server quote…</p> : null}
           {quoteError && !quote ? (
             <div role="alert">
@@ -364,6 +440,12 @@ export default function Checkout() {
                 <span>Subtotal</span>
                 <span className="money">{formatPaise(quote.subtotal)}</span>
               </div>
+              {quote.discount > 0 ? (
+                <div className="summary-row">
+                  <span>Discount{quote.couponCode ? ` (${quote.couponCode})` : ''}</span>
+                  <span className="money">-{formatPaise(quote.discount)}</span>
+                </div>
+              ) : null}
               <div className="summary-row">
                 <span>Delivery fee</span>
                 <span className="money">{quote.deliveryFee === 0 ? 'Free' : formatPaise(quote.deliveryFee)}</span>

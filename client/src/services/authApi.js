@@ -15,6 +15,9 @@ export function me() {
 export function updateMe(body) {
   return apiRequest('/api/auth/me', { method: 'PATCH', body });
 }
+export function changePassword(body) {
+  return apiRequest('/api/auth/change-password', { method: 'POST', body });
+}
 export function addAddress(body) {
   return apiRequest('/api/auth/me/addresses', { method: 'POST', body });
 }
