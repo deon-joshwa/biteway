@@ -141,8 +141,15 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - Next step: open this PR, merge after CI (owner instruction: do not wait for B approval in this run), then start the Phase-2 backend branch.
 
 ### 2026-12-31 | BACKEND | branch: shared/admin-ux
-- PR: pending (opened immediately after the frontend commit at the end of this session)
+- PR: https://github.com/deon-joshwa/biteway/pull/15 (merged, squash `4347c7a`, after CI checks (server) + checks (client) passed)
 - Done: Batch 3 admin/mobile UX in two commits — backend: `restaurantId` filter on GET /api/foods (+ test, contract row updated); frontend: Admin sub-navigation chips, foods search + restaurant filter + pagination, users/orders pagination with totals, responsive stacked admin tables (data-label cells, actions on-screen at 375px), hamburger drawer header (single-row bar + Menu toggle, closes on navigation), SmartImage thumbnail sizing (w=300 for menu rows), and lazy-loaded authenticated routes (build output now splits Admin/Checkout/Orders/OrderDetail/Profile chunks; main bundle drops). Client lint clean, 35 tests pass, build succeeds; live admin screenshots at 375px (drawer open, stacked food cards) and 1280px inspected via a temporary e2e-DB spec (deleted after capture).
 - In progress: Batch 3 PR for FRONTEND review (frontend code authored by BACKEND at owner request, same pattern as PR #6/#7/#14).
 - Blocked by: nothing. Email password reset remains deferred pending a provider decision (see Phase-2 backend decision).
 - Next step: open this PR, merge after CI (owner instruction: do not wait for B approval in this run), then final verification on main (full loops + e2e) and all-tasks confirmation.
+
+### 2027-01-01 | BACKEND | branch: shared/final-verification
+- PR: this docs-only branch (owner confirmed 2027-01-01: keep the no-wait override over AGENTS.md section 14.6 for this run)
+- Done: Batch 3 merged via PR #15. Final verification on main (`4347c7a`) per AGENTS.md section 9: server lint clean, server tests 134/134 pass; client lint clean, client tests 35/35 pass, client build succeeds (lazy Admin/Checkout/Orders/OrderDetail/Profile chunks, main bundle 357.92 kB); real Playwright e2e (`client/e2e/checkout.spec.js`, `biteway_e2e`) passes on main; root dev launcher restarted and both sides verified live (`GET /api/health` -> `{"ok":true}`, web 200 on 5173). Task board: every row `done` except S03 (week-0 dry run, skipped per single-run section 16).
+- In progress: nothing — Render go-live verified 2027-01-01 at https://biteway.onrender.com : `GET /api/health` -> 200 `{"ok":true}` (Mongo connected, the earlier `bad auth` is gone), homepage 200 `<title>BiteWay</title>`, `GET /api/restaurants?limit=1` total 5, `/admin` deep link serves the SPA, and the served JS asset hashes match the local main build exactly (including the lazy Admin chunk with the Batch 3 sub-nav), so Render is deployed on current main.
+- Blocked by: nothing. Email password reset remains deferred pending an email provider decision; authenticated password change is implemented.
+- Next step: none for the MVP/Phase-2/Batch-3 scope. Optional follow-ups only if the owner reopens them: email password reset (needs a provider/domain), deferred dependency upgrades (Mongoose/driver, Zod v4, Vitest/jsdom).
