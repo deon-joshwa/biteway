@@ -453,6 +453,13 @@ td select { min-height: 44px; border-radius: var(--radius-sm); border: 1px solid
     display: block; position: fixed; inset: 0; z-index: 39;
     background: rgba(27, 42, 34, 0.38); border: none; padding: 0; cursor: pointer;
   }
+  body.menu-open,
+  body.menu-open html {
+    overflow: hidden;
+    height: 100%;
+    position: fixed;
+    width: 100%;
+  }
   .header-inner { position: relative; z-index: 50; }
   .header-navs {
     display: none; position: absolute; top: 100%; left: 0; right: 0;
