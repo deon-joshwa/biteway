@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Orders from '../src/pages/Orders.jsx';
+import { AuthProvider } from '../src/context/AuthContext.jsx';
 import { useOrderPolling } from '../src/hooks/useOrderPolling.js';
 import * as orderApi from '../src/services/orderApi.js';
 import { RESTAURANTS, fakeState, setSession } from './helpers/fakeApi.js';
@@ -41,7 +42,9 @@ describe('Orders (F07, real API)', () => {
   it('lists my orders newest-first with status and total', async () => {
     render(
       <MemoryRouter>
-        <Orders />
+        <AuthProvider>
+          <Orders />
+        </AuthProvider>
       </MemoryRouter>,
     );
     expect(await screen.findByText('BW-240101-0001')).toBeInTheDocument();
@@ -71,5 +74,18 @@ describe('Orders (F07, real API)', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+
+  it('shows a customer-only banner instead of the 403 error view for admins', async () => {
+    setSession('admin@example.com');
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <Orders />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('Customer accounts only')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to Admin board' })).toHaveAttribute('href', '/admin');
   });
 });

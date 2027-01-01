@@ -5,6 +5,8 @@ import { useCart } from '../../context/CartContext.jsx';
 export default function Header() {
   const { user, logout } = useAuth();
   const { count } = useCart();
+  // Ordering is customer-only on the API; don't show dead-end links to staff/admin.
+  const isCustomerView = !user || user.role === 'customer';
   const navigate = useNavigate();
   return (
     <header className="site-header">
@@ -18,11 +20,15 @@ export default function Header() {
           </NavLink>
           <NavLink to="/restaurants">Restaurants</NavLink>
           <NavLink to="/search">Search</NavLink>
-          <NavLink to="/orders">Orders</NavLink>
-          <NavLink to="/cart" className="cart-link">
-            Cart
-            {count > 0 ? <span className="cart-badge">{count}</span> : null}
-          </NavLink>
+          {isCustomerView ? (
+            <>
+              <NavLink to="/orders">Orders</NavLink>
+              <NavLink to="/cart" className="cart-link">
+                Cart
+                {count > 0 ? <span className="cart-badge">{count}</span> : null}
+              </NavLink>
+            </>
+          ) : null}
         </nav>
         <div className="header-spacer" />
         <nav className="main-nav" aria-label="Account">

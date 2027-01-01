@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CartProvider, useCart } from '../src/context/CartContext.jsx';
+import { AuthProvider } from '../src/context/AuthContext.jsx';
 import Cart from '../src/pages/Cart.jsx';
 import { FOODS } from './helpers/fakeApi.js';
 import { MemoryRouter } from 'react-router-dom';
@@ -59,9 +60,11 @@ describe('CartContext (F05)', () => {
   it('cart page shows the empty state with guidance', () => {
     render(
       <MemoryRouter>
-        <CartProvider>
-          <Cart />
-        </CartProvider>
+        <AuthProvider>
+          <CartProvider>
+            <Cart />
+          </CartProvider>
+        </AuthProvider>
       </MemoryRouter>,
     );
     expect(screen.getByText('Your cart is empty')).toBeInTheDocument();

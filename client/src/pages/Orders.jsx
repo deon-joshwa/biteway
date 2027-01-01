@@ -6,8 +6,10 @@ import { listRestaurants } from '../services/restaurantApi.js';
 import { prettyStatus } from '../utils/orderStatus.js';
 import { formatPaise } from '../utils/money.js';
 import { toApiError } from '../utils/apiError.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Orders() {
+  const { user } = useAuth();
   const [orders, setOrders] = useState([]);
   const [restaurantNames, setRestaurantNames] = useState({});
   const [status, setStatus] = useState('loading');
@@ -34,6 +36,24 @@ export default function Orders() {
   useEffect(() => {
     load();
   }, [load]);
+
+  if (user && user.role !== 'customer') {
+    return (
+      <main className="page">
+        <h1>Your orders</h1>
+        <div className="state-box" role="alert">
+          <h2>Customer accounts only</h2>
+          <p className="muted">
+            Order history is for customer accounts. This {user.role === 'admin' ? 'admin' : 'restaurant staff'} account
+            manages orders from the Admin board instead.
+          </p>
+          <Link className="button" to="/admin">
+            Go to Admin board
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="page">

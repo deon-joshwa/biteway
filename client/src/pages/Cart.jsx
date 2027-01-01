@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { EmptyState } from '../components/common/States.jsx';
 import { getRestaurant } from '../services/restaurantApi.js';
 import { formatPaise, DEFAULT_MONEY_RULES } from '../utils/money.js';
 
 export default function Cart() {
   const cart = useCart();
+  const { user } = useAuth();
+  const orderingDisabledForRole = Boolean(user && user.role !== 'customer');
   const [restaurant, setRestaurant] = useState(null);
 
   useEffect(() => {
@@ -45,10 +48,23 @@ export default function Cart() {
   const freeAt = rules.freeDeliveryThresholdPaise;
   const toFreeDelivery = Math.max(0, freeAt - cart.subtotal);
   const belowMinimum = restaurant ? cart.subtotal < restaurant.minOrder : false;
+  const checkoutDisabled = belowMinimum || orderingDisabledForRole;
 
   return (
     <main className="page">
       <h1>Cart</h1>
+      {orderingDisabledForRole ? (
+        <div className="state-box" role="alert" style={{ textAlign: 'left', marginBottom: 16 }}>
+          <h2>Customer accounts only</h2>
+          <p className="muted">
+            Ordering is for customer accounts, so checkout is disabled for this {user.role === 'admin' ? 'admin' : 'staff'}{' '}
+            account. You can keep browsing menus.
+          </p>
+          <Link className="button" to="/admin">
+            Go to Admin board
+          </Link>
+        </div>
+      ) : null}
       {restaurant || cart.restaurantName ? (
         <p className="muted">
           Ordering from <strong>{restaurant?.name || cart.restaurantName}</strong>
@@ -59,7 +75,7 @@ export default function Cart() {
       <div className="two-col">
         <section className="panel" aria-label="Cart items">
           {cart.items.map((item) => (
-            <div className="cart-line" key={item.foodId}>
+            <div className="cart-line cart-line-grid" key={item.foodId}>
               <div style={{ minWidth: 0 }}>
                 <strong>{item.name}</strong>
                 <p className="card-meta" style={{ margin: 0 }}>
@@ -106,7 +122,10 @@ export default function Cart() {
             )}
           </p>
           <div className="progress-track" aria-hidden="true">
-            <div className="progress-fill" style={{ width: `${Math.min(100, (cart.subtotal / freeAt) * 100)}%` }} />
+            <div
+              className="progress-fill"
+              style={{ width: `${Math.min(100, (cart.subtotal / freeAt) * 100)}%`, background: belowMinimum ? undefined : 'var(--leaf)' }}
+            />
           </div>
           {restaurant ? (
             <p className="muted">
@@ -125,13 +144,13 @@ export default function Cart() {
           <Link
             className="button"
             to="/checkout"
-            style={{ width: '100%', pointerEvents: belowMinimum ? 'none' : 'auto', opacity: belowMinimum ? 0.5 : 1 }}
-            aria-disabled={belowMinimum}
+            style={{ width: '100%', pointerEvents: checkoutDisabled ? 'none' : 'auto', opacity: checkoutDisabled ? 0.5 : 1 }}
+            aria-disabled={checkoutDisabled}
           >
             Go to checkout
           </Link>
           <p style={{ marginTop: 10, marginBottom: 0 }}>
-            <Link to="/restaurants">Add more dishes</Link>
+            <Link to={cart.restaurantId ? `/restaurants/${cart.restaurantId}` : '/restaurants'}>Add more dishes</Link>
           </p>
         </aside>
       </div>

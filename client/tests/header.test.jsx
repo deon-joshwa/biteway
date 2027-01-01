@@ -1,0 +1,52 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AuthProvider } from '../src/context/AuthContext.jsx';
+import { CartProvider } from '../src/context/CartContext.jsx';
+import Header from '../src/components/common/Header.jsx';
+import { setSession } from './helpers/fakeApi.js';
+
+function renderHeader() {
+  return render(
+    <MemoryRouter>
+      <AuthProvider>
+        <CartProvider>
+          <Header />
+        </CartProvider>
+      </AuthProvider>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+afterEach(() => {
+  cleanup();
+});
+
+describe('Header role-gated nav', () => {
+  it('shows Orders and Cart to guests, without Admin', async () => {
+    renderHeader();
+    expect(await screen.findByRole('link', { name: 'Orders' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cart' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
+  });
+
+  it('shows Orders and Cart to customers, without Admin', async () => {
+    setSession('customer@example.com');
+    renderHeader();
+    expect(await screen.findByRole('link', { name: 'Orders' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cart' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
+  });
+
+  it('hides Orders and Cart from admins (customer-only ordering routes)', async () => {
+    setSession('admin@example.com');
+    renderHeader();
+    expect(await screen.findByRole('link', { name: 'Admin' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Orders' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Cart' })).toBeNull();
+  });
+});

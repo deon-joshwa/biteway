@@ -197,6 +197,24 @@ export default function Checkout() {
       </p>
     ) : null;
 
+  if (user && user.role !== 'customer') {
+    return (
+      <main className="page">
+        <h1>Checkout</h1>
+        <div className="state-box" role="alert">
+          <h2>Customer accounts only</h2>
+          <p className="muted">
+            Ordering is for customer accounts, so this {user.role === 'admin' ? 'admin' : 'restaurant staff'} account
+            can&apos;t place an order. Log in with a customer account to check out.
+          </p>
+          <Link className="button" to="/admin">
+            Go to Admin board
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="page">
       <h1>Checkout</h1>
