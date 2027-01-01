@@ -37,7 +37,11 @@ const createRestaurantSchema = z.object({
   description: z.string().trim().min(1).max(500),
   cuisine: z.array(z.string().trim().min(1)).min(1),
   address: z.string().trim().min(1).max(200),
-  image: z.string().trim().url(),
+  image: z
+    .string()
+    .trim()
+    .url()
+    .refine((value) => value.startsWith('https://'), { message: 'image must be an https URL' }),
   rating: z.number().min(0).max(5).optional(),
   reviewCount: z.number().int().min(0).optional(),
   isOpen: z.boolean().optional(),
@@ -56,7 +60,11 @@ const createFoodSchema = z.object({
   description: z.string().trim().min(1).max(500),
   category: z.string().trim().min(1).max(50),
   price: z.number().int().min(0),
-  image: z.string().trim().url(),
+  image: z
+    .string()
+    .trim()
+    .url()
+    .refine((value) => value.startsWith('https://'), { message: 'image must be an https URL' }),
   isVeg: z.boolean(),
   isAvailable: z.boolean().optional(),
 });
