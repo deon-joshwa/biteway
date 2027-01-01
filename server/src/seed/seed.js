@@ -14,7 +14,15 @@ async function seed() {
   await Food.deleteMany({});
   await Restaurant.deleteMany({});
 
-  const insertedRestaurants = await Restaurant.insertMany(restaurants);
+  const displayByName = {
+    'Coastal Spice Kitchen': { etaMinutes: 35, opensAt: '07:00', closesAt: '22:30' },
+    'Stack & Smoke': { etaMinutes: 25, opensAt: '11:00', closesAt: '23:00' },
+    "Nonna's Table": { etaMinutes: 40, opensAt: '12:00', closesAt: '22:00' },
+    'Sakura House': { etaMinutes: 45, opensAt: '12:00', closesAt: '22:30' },
+    'Tandoor Nights': { etaMinutes: 35, opensAt: '11:00', closesAt: '23:00' },
+  };
+  const restaurantDocs = restaurants.map((r) => ({ ...r, ...(displayByName[r.name] || {}) }));
+  const insertedRestaurants = await Restaurant.insertMany(restaurantDocs);
   const idByName = new Map(insertedRestaurants.map((r) => [r.name, r._id]));
 
   const foodDocs = foods.map(({ restaurantName, ...food }) => ({

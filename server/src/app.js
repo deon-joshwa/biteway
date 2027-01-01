@@ -14,6 +14,7 @@ const orderRoutes = require('./routes/order.routes');
 const adminRoutes = require('./routes/admin.routes');
 const reviewRoutes = require('./routes/review.routes');
 const couponRoutes = require('./routes/coupon.routes');
+const uploadRoutes = require('./routes/upload.routes');
 
 const app = express();
 
@@ -38,6 +39,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/coupons', couponRoutes);
+app.use('/api/uploads', uploadRoutes);
 
 // Health check for platforms (Render): 200 only while MongoDB is connected.
 app.get('/api/health', (req, res) => {

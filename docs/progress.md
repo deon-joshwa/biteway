@@ -119,6 +119,13 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - Blocked by: nothing. Render env vars (MONGODB_URI for biteway_render, fresh JWT_SECRET, NODE_ENV, CLIENT_ORIGIN) are owner-set in the dashboard only.
 - Next step: merge this fix to main, then Manual Deploy (or auto-deploy) on Render starting from commit 864e7e9's successor; confirm logs reach `BiteWay API listening` and /api/health passes.
 
+### 2026-12-31 | BACKEND | branch: backend/phase2-core
+- PR: pending (opened immediately after the misc backend commit at the end of this session)
+- Done: Phase-2 backend core in three commits — reviews (delivered-only, one per order, aggregate rating recalculation; seed ratings reset to 0/0 for future seeds); coupons (validate endpoint, quote/order discount integration with tax on discounted subtotal, admin CRUD, seed coupons WELCOME10/FLAT50); misc (restaurant ETA/hours fields, authenticated password change, admin stats aggregation with delivered-only revenue, GridFS image uploads with internal-path acceptance in image validators). Server lint clean; full suite green (see PR body for counts).
+- In progress: PR for FRONTEND review; after merge, targeted shared-DB updates (restaurant rating/ETA fields, coupon upserts) preserving orders/users/IDs, then Phase-2 frontend.
+- Blocked by: nothing. Email-based password reset remains deferred pending an email provider decision (authenticated password change ships now).
+- Next step: open this PR, merge after CI (owner instruction: do not wait for B approval in this run), patch shared DB fields, then frontend Phase-2 branch.
+
 ### 2026-12-31 | BACKEND | branch: backend/audit-seed-fixes
 - PR: https://github.com/deon-joshwa/biteway/pull/12
 - Done: Batch 2 audit fixes — replaced the three mismatched seed dish photos (Set Dosa, Prawn Curry duplicate of Chicken Biryani, Veg Biryani gravy pan) with visually checked, HEAD-200 replacements; tightened restaurant/food image validation to https URLs only. Patched the three food documents in the shared DB by name (1 matched/modified each; 0 orders and 2 users preserved; no re-seed, so restaurant/food IDs and the staff restaurant link are unchanged). Full seed-image audit after the fix: all unique URLs return 200. Live API search confirms the new URLs are served for all three dishes.

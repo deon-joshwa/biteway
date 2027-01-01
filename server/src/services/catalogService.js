@@ -23,6 +23,9 @@ function serializeRestaurant(doc) {
     reviewCount: plain.reviewCount,
     isOpen: plain.isOpen,
     minOrder: plain.minOrder,
+    etaMinutes: plain.etaMinutes ?? 35,
+    opensAt: plain.opensAt || '',
+    closesAt: plain.closesAt || '',
   };
 }
 

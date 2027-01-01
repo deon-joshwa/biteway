@@ -74,8 +74,18 @@ async function deleteCoupon(req, res, next) {
   }
 }
 
+async function getAdminStats(req, res, next) {
+  try {
+    const result = await orderService.getAdminStats(req.validatedQuery);
+    return res.json(result);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   listAdminOrders,
+  getAdminStats,
   createUser,
   listUsers,
   deleteUser,

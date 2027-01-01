@@ -90,6 +90,26 @@ async function updateProfile(userId, { name, phone }) {
   return user;
 }
 
+async function changePassword(userId, { currentPassword, newPassword }) {
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user) {
+    throw new ApiError(404, 'NOT_FOUND', 'User not found.');
+  }
+  const matches = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!matches) {
+    throw new ApiError(401, 'INVALID_CREDENTIALS', 'Current password is incorrect.');
+  }
+  const sameAsCurrent = await bcrypt.compare(newPassword, user.passwordHash);
+  if (sameAsCurrent) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Validation failed.', [
+      'newPassword: must be different from the current password.',
+    ]);
+  }
+  user.passwordHash = await bcrypt.hash(newPassword, env.bcryptCost);
+  await user.save();
+  return user;
+}
+
 async function addAddress(userId, address) {
   const user = await User.findById(userId);
   if (!user) {
@@ -126,6 +146,7 @@ module.exports = {
   registerUser,
   loginUser,
   updateProfile,
+  changePassword,
   addAddress,
   deleteAddress,
 };

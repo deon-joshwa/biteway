@@ -309,6 +309,63 @@ async function listAdminOrders({ status, from, to, page, limit }) {
   return { data: docs.map(serializeOrder), page, limit, total };
 }
 
+async function getAdminStats({ from, to }) {
+  const rangeFilter = {};
+  if (from || to) {
+    rangeFilter.createdAt = {};
+    if (from) rangeFilter.createdAt.$gte = from;
+    if (to) rangeFilter.createdAt.$lte = to;
+  }
+  const select = 'status total restaurantId';
+  const [rangeOrders, todayOrders] = await Promise.all([
+    Order.find(rangeFilter).select(select).lean(),
+    Order.find({ createdAt: { $gte: new Date(new Date().setUTCHours(0, 0, 0, 0)) } })
+      .select(select)
+      .lean(),
+  ]);
+
+  const byStatus = { PLACED: 0, CONFIRMED: 0, PREPARING: 0, OUT_FOR_DELIVERY: 0, DELIVERED: 0, CANCELLED: 0 };
+  const deliveredInRange = rangeOrders.filter((o) => o.status === 'DELIVERED');
+  const revenuePaise = deliveredInRange.reduce((sum, o) => sum + o.total, 0);
+  for (const o of rangeOrders) {
+    if (byStatus[o.status] !== undefined) byStatus[o.status] += 1;
+  }
+
+  const byRestaurant = new Map();
+  for (const o of rangeOrders) {
+    const key = String(o.restaurantId);
+    if (!byRestaurant.has(key)) byRestaurant.set(key, { restaurantId: key, orders: 0, revenuePaise: 0 });
+    const entry = byRestaurant.get(key);
+    entry.orders += 1;
+    if (o.status === 'DELIVERED') entry.revenuePaise += o.total;
+  }
+  const top = [...byRestaurant.values()]
+    .sort((a, b) => b.revenuePaise - a.revenuePaise || b.orders - a.orders)
+    .slice(0, 5);
+  const restaurants = top.length
+    ? await Restaurant.find({ _id: { $in: top.map((t) => t.restaurantId) } }).select('name').lean()
+    : [];
+  const nameById = new Map(restaurants.map((r) => [String(r._id), r.name]));
+
+  return {
+    range: {
+      from: from ? from.toISOString() : null,
+      to: to ? to.toISOString() : null,
+    },
+    totals: {
+      orders: rangeOrders.length,
+      revenuePaise,
+      avgOrderValuePaise: deliveredInRange.length ? Math.round(revenuePaise / deliveredInRange.length) : 0,
+    },
+    today: {
+      orders: todayOrders.length,
+      revenuePaise: todayOrders.filter((o) => o.status === 'DELIVERED').reduce((s, o) => s + o.total, 0),
+    },
+    byStatus,
+    topRestaurants: top.map((t) => ({ ...t, name: nameById.get(t.restaurantId) || 'Restaurant' })),
+  };
+}
+
 module.exports = {
   resolveCart,
   buildQuote,
@@ -319,4 +376,5 @@ module.exports = {
   transitionOrder,
   listRestaurantOrders,
   listAdminOrders,
+  getAdminStats,
 };

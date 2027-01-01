@@ -4,7 +4,11 @@ const { auth } = require('../middleware/auth');
 const { requireRole } = require('../middleware/requireRole');
 const { idParamSchema } = require('../validators/common');
 const { adminOrdersQuerySchema } = require('../validators/orderValidators');
-const { createUserSchema, adminUsersQuerySchema } = require('../validators/adminValidators');
+const {
+  createUserSchema,
+  adminUsersQuerySchema,
+  statsQuerySchema,
+} = require('../validators/adminValidators');
 const {
   createCouponSchema,
   updateCouponSchema,
@@ -43,6 +47,7 @@ router.delete(
   adminController.deleteUser
 );
 
+router.get('/stats', auth, requireRole('admin'), validate(statsQuerySchema, 'query'), adminController.getAdminStats);
 router.get(
   '/coupons',
   auth,

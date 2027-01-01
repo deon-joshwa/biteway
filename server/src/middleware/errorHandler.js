@@ -22,6 +22,9 @@ function errorHandler(err, req, res, next) {
   if (err instanceof ApiError) {
     return sendError(res, err.status, err.code, err.message, err.details);
   }
+  if (err && err.name === 'MulterError') {
+    return sendError(res, 400, 'VALIDATION_ERROR', 'Invalid file upload.');
+  }
   if (err && err.type === 'entity.too.large') {
     return sendError(res, 413, 'PAYLOAD_TOO_LARGE', 'Request body is too large.');
   }
