@@ -160,6 +160,13 @@ Closed restaurants (`isOpen: false`) still appear in lists and menus. The client
 
 Delete is a soft delete: the item is set unavailable and kept so past orders still resolve.
 
+## Reviews
+
+| Method | Endpoint | Access | Request | Response | Status |
+|---|---|---|---|---|---|
+| POST | `/api/reviews` | Customer (own DELIVERED order only, one review per order) | `{ restaurantId, orderId, rating (1-5 integer), comment? }` | 201 `{ review }`; recomputes the restaurant's aggregate `rating`/`reviewCount` | implemented |
+| GET | `/api/restaurants/:id/reviews` | Public | `page`, `limit` | 200 paginated reviews, newest first, with reviewer name | implemented |
+
 ## Admin users
 
 Account management for staff/admin logins (admin only; public registration always creates customers). Staff accounts are linked to exactly one restaurant.
