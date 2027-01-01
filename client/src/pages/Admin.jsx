@@ -67,6 +67,7 @@ export default function Admin() {
   const [managedUsers, setManagedUsers] = useState([]);
   const [uForm, setUForm] = useState(EMPTY_USER);
   const [stats, setStats] = useState(null);
+  const [activeSection, setActiveSection] = useState(null);
   const [foodsPage, setFoodsPage] = useState(1);
   const [foodsTotal, setFoodsTotal] = useState(0);
   const [foodsQuery, setFoodsQuery] = useState('');
@@ -185,6 +186,36 @@ export default function Admin() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Scroll-spy for the sub-navigation: mark the section nearest the top of
+  // the viewport with aria-current (clicks set it immediately, below).
+  useEffect(() => {
+    if (loading || typeof IntersectionObserver === 'undefined') return undefined;
+    const ids = [
+      ...(isAdmin && stats ? ['admin-stats-heading'] : []),
+      'admin-restaurant-heading',
+      'admin-food-heading',
+      ...(isAdmin ? ['admin-users-heading'] : []),
+      'admin-orders-heading',
+    ];
+    const headings = ids.map((id) => document.getElementById(id)).filter(Boolean);
+    if (headings.length === 0) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActiveSection(entry.target.id);
+        }
+      },
+      { rootMargin: '-72px 0px -55% 0px', threshold: 0 },
+    );
+    headings.forEach((h) => observer.observe(h));
+    return () => observer.disconnect();
+  }, [loading, isAdmin, stats]);
+
+  const subnavLinkProps = (id) => ({
+    'aria-current': activeSection === id ? 'true' : undefined,
+    onClick: () => setActiveSection(id),
+  });
 
   if (!user) return null;
   if (!isAdmin && !isStaff) {
@@ -322,22 +353,22 @@ export default function Admin() {
       </p>
       <nav className="admin-subnav" aria-label="Admin sections">
         {isAdmin && stats ? (
-          <a className="chip" href="#admin-stats-heading">
+          <a className="chip" href="#admin-stats-heading" {...subnavLinkProps('admin-stats-heading')}>
             Overview
           </a>
         ) : null}
-        <a className="chip" href="#admin-restaurant-heading">
+        <a className="chip" href="#admin-restaurant-heading" {...subnavLinkProps('admin-restaurant-heading')}>
           Restaurant
         </a>
-        <a className="chip" href="#admin-food-heading">
+        <a className="chip" href="#admin-food-heading" {...subnavLinkProps('admin-food-heading')}>
           Foods
         </a>
         {isAdmin ? (
-          <a className="chip" href="#admin-users-heading">
+          <a className="chip" href="#admin-users-heading" {...subnavLinkProps('admin-users-heading')}>
             Staff accounts
           </a>
         ) : null}
-        <a className="chip" href="#admin-orders-heading">
+        <a className="chip" href="#admin-orders-heading" {...subnavLinkProps('admin-orders-heading')}>
           Orders
         </a>
       </nav>
@@ -676,7 +707,7 @@ export default function Admin() {
                   ))}
                 </tbody>
               </table>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
+              <div className="pagination-bar">
                 <button
                   type="button"
                   className="button secondary small"
@@ -685,7 +716,7 @@ export default function Admin() {
                 >
                   Previous
                 </button>
-                <span>
+                <span className="page-label">
                   Page {foodsPage} of {Math.max(1, Math.ceil(foodsTotal / 50))}
                 </span>
                 <button
@@ -696,9 +727,15 @@ export default function Admin() {
                 >
                   Next
                 </button>
-                <span className="muted">Showing {foods.length} of {foodsTotal} foods</span>
+                <span className="muted pagination-showing">Showing {foods.length} of {foodsTotal} foods</span>
               </div>
-              {foods.length === 0 ? <p className="muted">No food items yet. Add the first one above.</p> : null}
+              {foods.length === 0 ? (
+                <p className="muted">
+                  {foodsQuery || foodsRestaurantId
+                    ? 'No foods match your filters.'
+                    : 'No food items yet. Add the first one above.'}
+                </p>
+              ) : null}
             </div>
           </section>
 
@@ -807,7 +844,7 @@ export default function Admin() {
                     ))}
                   </tbody>
                 </table>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
+                <div className="pagination-bar">
                   <button
                     type="button"
                     className="button secondary small"
@@ -816,7 +853,7 @@ export default function Admin() {
                   >
                     Previous
                   </button>
-                  <span>
+                  <span className="page-label">
                     Page {usersPage} of {Math.max(1, Math.ceil(usersTotal / 50))}
                   </span>
                   <button
@@ -827,7 +864,7 @@ export default function Admin() {
                   >
                     Next
                   </button>
-                  <span className="muted">Showing {managedUsers.length} of {usersTotal} accounts</span>
+                  <span className="muted pagination-showing">Showing {managedUsers.length} of {usersTotal} accounts</span>
                 </div>
                 {managedUsers.length === 0 ? <p className="muted">No staff or admin accounts yet besides yours.</p> : null}
               </div>
@@ -906,7 +943,7 @@ export default function Admin() {
                   ))}
                 </tbody>
               </table>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
+              <div className="pagination-bar">
                 <button
                   type="button"
                   className="button secondary small"
@@ -915,7 +952,7 @@ export default function Admin() {
                 >
                   Previous
                 </button>
-                <span>
+                <span className="page-label">
                   Page {ordersPage} of {Math.max(1, Math.ceil(ordersTotal / 50))}
                 </span>
                 <button
@@ -926,7 +963,7 @@ export default function Admin() {
                 >
                   Next
                 </button>
-                <span className="muted">Showing {orders.length} of {ordersTotal} orders</span>
+                <span className="muted pagination-showing">Showing {orders.length} of {ordersTotal} orders</span>
               </div>
               {orders.length === 0 ? <p className="muted">No orders {statusFilter ? `with status ${prettyStatus(statusFilter)}` : 'yet'}.</p> : null}
             </div>

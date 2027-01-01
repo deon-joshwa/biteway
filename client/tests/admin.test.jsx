@@ -90,6 +90,18 @@ describe('Admin (F08, real API)', () => {
     await waitFor(() => expect(screen.queryByText('Chicken Dum Biryani')).toBeNull());
   });
 
+  it('shows a filters empty message and marks the active sub-nav section', async () => {
+    renderAdmin('admin@example.com');
+    expect(await screen.findByRole('heading', { name: 'Staff accounts' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Foods' }));
+    expect(screen.getByRole('link', { name: 'Foods' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('link', { name: 'Orders' })).not.toHaveAttribute('aria-current');
+
+    fireEvent.change(screen.getByLabelText('Search foods'), { target: { value: 'zzzz-nothing' } });
+    expect(await screen.findByText('No foods match your filters.')).toBeInTheDocument();
+  });
+
   it('shows the analytics overview cards for an admin', async () => {
     renderAdmin('admin@example.com');
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();

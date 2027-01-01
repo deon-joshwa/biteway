@@ -17,6 +17,9 @@ export default function Search() {
   const [results, setResults] = useState([]);
   const [restaurantNames, setRestaurantNames] = useState({});
   const [restaurantClosed, setRestaurantClosed] = useState({});
+  // Results must not render as orderable until the closed-map is known;
+  // rendering first let closed-restaurant dishes show active buttons.
+  const [restaurantStatus, setRestaurantStatus] = useState('loading');
   const [categories, setCategories] = useState([]);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
@@ -54,9 +57,12 @@ export default function Search() {
         if (!cancelled) {
           setRestaurantNames(names);
           setRestaurantClosed(closed);
+          setRestaurantStatus('ready');
         }
       } catch {
-        /* names are a display nicety; results below still render */
+        // Unknown open/closed state: results still render below, but with
+        // ordering disabled (see orderingDisabled) rather than assumed open.
+        if (!cancelled) setRestaurantStatus('failed');
       }
     })();
     return () => {
@@ -163,9 +169,9 @@ export default function Search() {
         </div>
       </div>
 
-      {status === 'loading' && <Loading label="Searching dishes…" />}
+      {(status === 'loading' || restaurantStatus === 'loading') && <Loading label="Searching dishes…" />}
       {status === 'error' && <ErrorState message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
-      {status === 'ready' && results.length === 0 && (
+      {status === 'ready' && restaurantStatus !== 'loading' && results.length === 0 && (
         <EmptyState title="No dishes match those filters">
           <p className="muted">Try a different dish name or a wider price range. Browse restaurants to add dishes.</p>
           <button type="button" className="button" onClick={() => setSearchParams({}, { replace: true })}>
@@ -173,7 +179,7 @@ export default function Search() {
           </button>
         </EmptyState>
       )}
-      {status === 'ready' && results.length > 0 && (
+      {status === 'ready' && restaurantStatus !== 'loading' && results.length > 0 && (
         <>
           <p className="muted" role="status">
             {results.length} {results.length === 1 ? 'dish' : 'dishes'} found
@@ -185,7 +191,7 @@ export default function Search() {
                 food={f}
                 restaurantName={restaurantNames[f.restaurantId] || f.restaurantName}
                 restaurantClosed={Boolean(restaurantClosed[f.restaurantId])}
-                orderingDisabled={Boolean(restaurantClosed[f.restaurantId])}
+                orderingDisabled={restaurantStatus !== 'ready' || Boolean(restaurantClosed[f.restaurantId])}
               />
             ))}
           </div>

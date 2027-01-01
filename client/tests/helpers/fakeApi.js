@@ -169,6 +169,9 @@ export const fakeState = {
   coupons: [],
   uploads: [],
   sessionEmail: null,
+  // Test-only: delays GET /api/restaurants so race-sensitive pages can be
+  // exercised (see the Search closed-restaurant gate test).
+  restaurantDelayMs: 0,
 };
 
 export function resetFakeApi() {
@@ -180,6 +183,7 @@ export function resetFakeApi() {
   fakeState.coupons = structuredClone(SEED_COUPONS);
   fakeState.uploads = [];
   fakeState.sessionEmail = null;
+  fakeState.restaurantDelayMs = 0;
 }
 
 export function setSession(email) {
@@ -299,6 +303,10 @@ async function fakeFetch(url, options = {}) {
   }
   const sp = u.searchParams;
   const me = currentUser();
+
+  if (fakeState.restaurantDelayMs && path === '/api/restaurants' && method === 'GET') {
+    await new Promise((resolve) => setTimeout(resolve, fakeState.restaurantDelayMs));
+  }
 
   // Auth
   if (path === '/api/auth/me' && method === 'GET') {

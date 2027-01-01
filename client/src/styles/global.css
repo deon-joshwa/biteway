@@ -95,6 +95,9 @@ img { display: block; max-width: 100%; }
 .header-navs { display: contents; }
 .admin-subnav { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 20px; }
 .admin-subnav a { text-decoration: none; }
+.menu-backdrop { display: none; }
+.pagination-bar { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+.pagination-bar .page-label { white-space: nowrap; }
 [id^="admin-"] { scroll-margin-top: 84px; }
 .cart-link { position: relative; }
 .cart-badge {
@@ -381,9 +384,15 @@ td select { min-height: 44px; border-radius: var(--radius-sm); border: 1px solid
     padding: 8px 14px; border-radius: 999px; border: 1px solid #8b8373;
     background: var(--white); font-family: inherit; font-weight: 700; cursor: pointer; color: var(--ink);
   }
+  .menu-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 0;
+    background: rgba(27, 42, 34, 0.38); border: none; padding: 0; cursor: pointer;
+  }
+  .header-inner { position: relative; z-index: 1; }
   .header-navs {
     display: none; position: absolute; top: 100%; left: 0; right: 0;
-    background: var(--paper); border-bottom: 1px solid var(--line); box-shadow: var(--shadow);
+    background: var(--paper); border-bottom: 2px solid var(--line);
+    box-shadow: 0 20px 36px rgba(27, 42, 34, 0.28);
     padding: 8px 16px 16px; flex-direction: column; align-items: stretch; gap: 2px;
     max-height: calc(100vh - 56px); overflow-y: auto;
   }
@@ -413,6 +422,7 @@ td select { min-height: 44px; border-radius: var(--radius-sm); border: 1px solid
   .food-row img { width: 84px; height: 84px; }
   .food-row .img-fallback { width: 84px; height: 84px; }
   .header-inner { gap: 8px; padding: 10px 14px; }
+  .pagination-bar .pagination-showing { flex-basis: 100%; }
   .brand { font-size: 23px; }
   .main-nav { gap: 10px; font-size: 15px; }
 }

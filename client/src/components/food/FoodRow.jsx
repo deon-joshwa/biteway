@@ -62,7 +62,13 @@ export default function FoodRow({ food, restaurantName, restaurantClosed = false
               className="button small"
               disabled={orderingDisabled}
               onClick={add}
-              title={orderingDisabled ? 'Restaurant is closed' : undefined}
+              title={
+                orderingDisabled
+                  ? restaurantClosed
+                    ? 'Restaurant is closed'
+                    : 'Ordering unavailable right now'
+                  : undefined
+              }
             >
               Add to cart
             </button>
