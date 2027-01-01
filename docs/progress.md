@@ -161,3 +161,16 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: nothing.
 - Blocked by: nothing. Email password reset remains deferred pending a provider decision.
 - Next step: done. PR #17 merged (`33d2713`), Render re-verification 2027-01-01: `/api/health` 200 `{"ok":true}`, `/favicon.ico` 200 (4471 bytes), homepage 200 serving the new build bundle hash `index-BDdo6onW.js` (matches local dist). Search closed-badge + disabled buttons verified in-browser by Playwright e2e on this branch. All MVP + Phase-2 + Batch-3 + polish work complete.
+
+### 2027-01-01 | BACKEND | branch: shared/ux-fixes
+- PR: pending (opened after this commit; owner-confirmed no-wait merge after CI)
+- Done: Top-5 UX fixes from live re-verification:
+  1. **Cross-restaurant cart**: Added `clearCartAndAdd()` to CartContext; FoodRow now shows "Clear cart & add" + "Clear cart" buttons when a cross-restaurant conflict occurs, eliminating the need to manually clear cart and navigate back.
+  2. **Mobile drawer polish**: Escape key closes drawer with focus return to Menu button; backdrop click-outside closes; body scroll locked while open; stronger shadow/border separation (already implemented in prior PR, verified working).
+  3. **Search filters mobile/desktop**: Min price before Max price; desktop grid balanced (Dish spans 2 cols, Clear in col 4); Clear filters hidden when no active filters; mobile collapse behind "Show filters" toggle; select/input heights equalized to 44px; restaurant closed badge no-wrap on mobile.
+  4. **Sticky cart overlap**: `scroll-padding-bottom: 90px` on html + `scroll-margin-bottom: 90px` on `.field-error` so mid-page alerts scroll above the fixed cart bar.
+  5. **Favicon.ico 404**: Added `<link rel="icon" href="/favicon.ico" sizes="any">` to index.html alongside existing SVG link; generated multi-size ICO serves at `/favicon.ico` (200, 4471 bytes).
+- Verification: server lint clean + 134/134 tests; client lint clean + 38/38 tests; client build clean; real Playwright e2e checkout passes; temporary Playwright spec verified at 375px/1280px: drawer Escape/backdrop, search filters mobile toggle + Min/Max order + Clear filters conditional, desktop grid balance, favicon.ico 200, search results mobile. Dev servers restarted and verified (`/api/health` ok, web 200, dev /favicon.ico 200).
+- In progress: PR for FRONTEND review (code authored by BACKEND per owner instruction); Render re-verification after merge.
+- Blocked by: nothing. Email password reset remains deferred pending a provider decision.
+- Next step: merge after CI, verify Render serves new build + favicon.ico, then done.
