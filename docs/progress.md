@@ -174,3 +174,17 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: PR for FRONTEND review (code authored by BACKEND per owner instruction); Render re-verification after merge.
 - Blocked by: nothing. Email password reset remains deferred pending a provider decision.
 - Next step: merge after CI, verify Render serves new build + favicon.ico, then done.
+
+### 2027-01-01 | BACKEND | branch: shared/ux-fixes
+- PR: https://github.com/deon-joshwa/biteway/pull/18 (merged, squash `5206ec1`, after CI checks (server) + checks (client) passed)
+- Done: Top-5 UX fixes from live re-verification merged and deployed:
+  1. **Cross-restaurant cart**: `clearCartAndAdd()` in CartContext; FoodRow shows "Clear cart & add" + "Clear cart" buttons on conflict.
+  2. **Mobile drawer polish**: Escape closes with focus return, backdrop click-outside, body scroll lock, stronger shadow/border (verified).
+  3. **Search filters**: Min before Max; desktop 4-col grid balanced (Dish spans 2, Clear in col 4); Clear filters conditional; mobile "Show filters" toggle; 44px min-height inputs; closed badge no-wrap.
+  4. **Sticky cart overlap**: `scroll-padding-bottom: 90px` on html + `scroll-margin-bottom: 90px` on `.field-error`.
+  5. **Favicon.ico 404**: `<link rel="icon" href="/favicon.ico" sizes="any">` + generated multi-size ICO.
+- Verification: server lint clean + 134/134 tests; client lint clean + 38/38 tests; client build clean; real Playwright e2e checkout passes; temporary Playwright spec verified at 375px/1280px: drawer Escape/backdrop, search filters mobile/desktop, favicon.ico 200. Dev servers verified (`/api/health` ok, web 200, dev /favicon.ico 200).
+- Render go-live verified 2027-01-01 at https://biteway.onrender.com: `/api/health` 200 `{"ok":true}`, `/favicon.ico` 200 (4471 bytes), homepage 200 serving new bundle hash `index-CwBkJJj5.js` (matches local dist).
+- In progress: nothing.
+- Blocked by: nothing. Email password reset remains deferred pending a provider decision.
+- Next step: done for the top-5 UX fixes scope.
