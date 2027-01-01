@@ -51,6 +51,25 @@ describe('Header role-gated nav', () => {
     expect(container.querySelector('.header-navs').classList.contains('open')).toBe(true);
   });
 
+  it('closes the drawer on Escape and on backdrop click, locking body scroll while open', async () => {
+    const { container } = renderHeader();
+    const toggle = await screen.findByRole('button', { name: 'Menu' });
+
+    fireEvent.click(toggle);
+    expect(document.body.style.overflow).toBe('hidden');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(document.body.style.overflow).toBe('');
+    expect(container.querySelector('.header-navs').classList.contains('open')).toBe(false);
+    expect(document.activeElement).toBe(toggle);
+
+    fireEvent.click(toggle);
+    expect(document.body.style.overflow).toBe('hidden');
+    fireEvent.click(screen.getByRole('button', { name: 'Close menu' }));
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(document.body.style.overflow).toBe('');
+  });
+
   it('hides Orders and Cart from admins (customer-only ordering routes)', async () => {
     setSession('admin@example.com');
     renderHeader();
