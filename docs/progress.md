@@ -199,3 +199,15 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: PR for FRONTEND review (code authored by BACKEND per owner instruction); Render re-verification after merge.
 - Blocked by: nothing.
 - Next step: merge after CI, verify Render serves new build, then done.
+
+### 2027-01-01 | BACKEND | branch: shared/mobile-overflow
+- PR: https://github.com/deon-joshwa/biteway/pull/19 (merged, squash `c38a68c`, after CI checks (server) + checks (client) passed)
+- Done: Three mobile polish fixes merged and deployed:
+  1. **Search mobile overflow**: `flex-wrap: wrap` on FoodRow badge row so long names wrap at 375px.
+  2. **Mobile drawer z-index**: `.menu-backdrop` z-index 39, `.header-inner` z-index 50 — logo stays crisp above dimmed backdrop.
+  3. **Eager loading**: SmartImage `loading` prop; Search/RestaurantDetail pass `eager` for first 3 results.
+- Verification: server lint clean + 134/134 tests; client lint clean + 38/38 tests; client build clean; real Playwright e2e checkout passes; temporary Playwright spec verified at 375px/1280px: badge row wraps, drawer logo not dimmed, first 3 images eager.
+- Render go-live verified 2027-01-01 at https://biteway.onrender.com: `/api/health` 200 `{"ok":true}`, homepage 200 serving new bundle hash `index-j8WUDb7T.js` (matches local dist).
+- In progress: nothing.
+- Blocked by: nothing.
+- Next step: done for the mobile polish scope.
