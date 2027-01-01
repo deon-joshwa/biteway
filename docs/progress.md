@@ -253,3 +253,15 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: nothing.
 - Blocked by: nothing. Email password reset remains deferred pending a provider decision.
 - Next step: done for the drawer fix scope.
+
+### 2027-01-01 | BACKEND | branch: shared/final-polish
+- PR: https://github.com/deon-joshwa/biteway/pull/22 (merged, squash `fafc1bb`, after CI checks (server) + checks (client) passed)
+- Done: Final polish items merged and deployed:
+  1. **CrossRestaurantBanner route guard**: Banner only shows on `/search` and `/restaurants/:id` (when `id !== cart.restaurantId`); hidden on `/`, `/cart`, and active restaurant page.
+  2. **Mobile cart-line-grid stack**: At `<600px`, grid changes to 2-row layout (name/price + line total on row 1; qty controls + Remove on row 2). No overflow at 375px.
+  3. **Filter input/select heights**: Verified `min-height: 44px` on `.filters select` and `.filters input` at 375px.
+- Verification: server lint clean + 134/134 tests; client lint clean + 38/38 tests; client build clean; real Playwright e2e checkout passes; temporary Playwright spec verified at 375px/1280px: banner route guard, mobile cart grid stack, drawer logo/scroll, filter input heights 44px.
+- Render go-live verified 2027-01-01 at https://biteway.onrender.com: `/api/health` 200 `{"ok":true}`, homepage 200 serving new bundle hash `index-HQreuHXp.js` (matches local dist).
+- In progress: nothing.
+- Blocked by: nothing. Email password reset remains deferred pending a provider decision.
+- Next step: done for the final polish scope.
