@@ -7,7 +7,7 @@ import { formatPaise } from '../../utils/money.js';
  * Horizontal food row (AGENTS.md section 11: text left, image right on mobile).
  * Add-to-cart wired to CartContext in F05 (was a placeholder in F02).
  */
-export default function FoodRow({ food, restaurantName, orderingDisabled }) {
+export default function FoodRow({ food, restaurantName, restaurantClosed = false, orderingDisabled }) {
   const cart = useCart();
   const [error, setError] = useState('');
   const quantity = cart.quantityOf(food.id);
@@ -32,7 +32,12 @@ export default function FoodRow({ food, restaurantName, orderingDisabled }) {
             <span className="nonveg-mark" aria-label="Non-vegetarian" title="Non-vegetarian">▲</span>
           )}
           <span className="badge price money">{formatPaise(food.price)}</span>
-          {restaurantName ? <span className="badge open">{restaurantName}</span> : null}
+          {restaurantName ? (
+            <span className={`badge ${restaurantClosed ? 'closed' : 'open'}`}>
+              {restaurantName}
+              {restaurantClosed ? ' (Closed)' : ''}
+            </span>
+          ) : null}
         </p>
         <h3>{food.name}</h3>
         <p className="card-meta" style={{ marginBottom: 0 }}>{food.description}</p>
@@ -47,7 +52,7 @@ export default function FoodRow({ food, restaurantName, orderingDisabled }) {
                 −
               </button>
               <span className="qty-value">{quantity}</span>
-              <button type="button" onClick={() => cart.increment(food)} aria-label={`Increase quantity of ${food.name}`}>
+              <button type="button" onClick={() => cart.increment(food)} disabled={orderingDisabled} aria-label={`Increase quantity of ${food.name}`}>
                 +
               </button>
             </span>
@@ -70,7 +75,7 @@ export default function FoodRow({ food, restaurantName, orderingDisabled }) {
           </p>
         ) : null}
       </div>
-      <SmartImage src={food.image} alt="" />
+      <SmartImage src={food.image} alt={food.name} />
     </article>
   );
 }

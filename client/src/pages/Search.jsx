@@ -16,6 +16,7 @@ export default function Search() {
 
   const [results, setResults] = useState([]);
   const [restaurantNames, setRestaurantNames] = useState({});
+  const [restaurantClosed, setRestaurantClosed] = useState({});
   const [categories, setCategories] = useState([]);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
@@ -45,8 +46,15 @@ export default function Search() {
       try {
         const res = await listRestaurants({ limit: 50 });
         const names = {};
-        for (const r of res.data || []) names[r.id] = r.name;
-        if (!cancelled) setRestaurantNames(names);
+        const closed = {};
+        for (const r of res.data || []) {
+          names[r.id] = r.name;
+          closed[r.id] = !r.isOpen;
+        }
+        if (!cancelled) {
+          setRestaurantNames(names);
+          setRestaurantClosed(closed);
+        }
       } catch {
         /* names are a display nicety; results below still render */
       }
@@ -172,7 +180,13 @@ export default function Search() {
           </p>
           <div className="food-list">
             {results.map((f) => (
-              <FoodRow key={f.id} food={f} restaurantName={restaurantNames[f.restaurantId] || f.restaurantName} />
+              <FoodRow
+                key={f.id}
+                food={f}
+                restaurantName={restaurantNames[f.restaurantId] || f.restaurantName}
+                restaurantClosed={Boolean(restaurantClosed[f.restaurantId])}
+                orderingDisabled={Boolean(restaurantClosed[f.restaurantId])}
+              />
             ))}
           </div>
         </>

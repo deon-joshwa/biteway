@@ -34,7 +34,7 @@ export default function Home() {
     <main className="page">
       <section className="hero">
         <h1>Order in, eat well.</h1>
-        <p className="muted">Local kitchens around Mangaluru, cash on delivery, no account needed to browse.</p>
+        <p className="muted">Local kitchens near you, cash on delivery, no account needed to browse.</p>
         <form
           className="hero-search"
           onSubmit={(e) => {
@@ -43,12 +43,12 @@ export default function Home() {
           }}
         >
           <label className="muted" htmlFor="home-search" style={{ position: 'absolute', left: '-9999px' }}>
-            Search food
+            Search dishes or restaurants
           </label>
           <input
             id="home-search"
             type="search"
-            placeholder="Search biryani, dosa, pizza…"
+            placeholder="Search dosa, biryani..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />

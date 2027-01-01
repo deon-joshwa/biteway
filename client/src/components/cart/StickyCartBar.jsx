@@ -8,7 +8,7 @@ export default function StickyCartBar() {
   const location = useLocation();
   if (!count || location.pathname === '/cart' || location.pathname === '/checkout') return null;
   return (
-    <Link className="sticky-cart-bar" to="/cart" aria-label={`View cart, ${count} items, ${formatPaise(subtotal)}`}>
+    <Link className="sticky-cart-bar" to="/cart" aria-label={`View cart, ${count} ${count === 1 ? 'item' : 'items'}, ${formatPaise(subtotal)}`}>
       <span>
         {count} {count === 1 ? 'item' : 'items'}, <span className="money">{formatPaise(subtotal)}</span>
       </span>

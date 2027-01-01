@@ -97,6 +97,14 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - Blocked by: nothing. No open requests (REQ-001 done in PR #5).
 - Next step: Person B reviews this PR; owner merges squash after approval. Staff creation is then: Admin board -> Staff accounts -> fill form -> Create account.
 
+### 2026-12-31 | BACKEND | branch: frontend/audit-quick-fixes
+- PR: https://github.com/deon-joshwa/biteway/pull/11
+- Done: Batch 1 audit quick fixes applied (frontend authored by BACKEND at owner request, same pattern as PR #6/#7): real 404 page with home/restaurants CTAs (no dev placeholder), footer tax copy corrected, hero city copy neutralized, `(0 reviews)` hidden when count is 0, /search closed-restaurant badge + disabled ordering (frontend-only via the restaurants list Search already fetches), customer-only ordering gating in header/Cart/Checkout/Orders for staff/admin with explanatory banners, compact single-row scrolling mobile header, search label text, sticky-bar singular aria-label, darker focus outline and interactive borders, 44px touch targets (small buttons, chips, qty steppers, nav links, table selects), skip link, favicon + robots.txt + OG tags, per-route document titles, descriptive image alts, cart-line fixed grid and green met-minimum progress fill. New tests: header role-gating, 404 page, search closed state, Orders admin banner; cart/orders test harnesses wrapped in AuthProvider.
+- Verification: client lint clean; Vitest 13 files / 28 tests pass; production build passes; live screenshots at 375px (home + search) inspected — compact header, closed badges with disabled buttons, no overflow regressions. Dev servers restarted on this branch and verified live.
+- In progress: Batch 2 (seed photo replacements + https-only image validation), then Phase-2 core (reviews, coupons, ETA/hours, password change, GridFS uploads, analytics) and Batch 3 admin/mobile UX, per the owner's "do all" instruction.
+- Blocked by: nothing. Frontend PR #8's follow-up staff-form fix is already merged; this branch is based on current main (75f9c70 + PR #10 deploy fix 864e7e9 lineage includes #8/#9/#10 — see git log).
+- Next step: open this PR for FRONTEND review; owner merges after approval (or on owner's push instruction), then Batch 2.
+
 ### 2026-12-31 | BACKEND | branch: deploy/render
 - PR: https://github.com/deon-joshwa/biteway/pull/9
 - Done: Render single-service deployment implemented — Express serves the built client in production only (SPA fallback, JSON 404s preserved for /api/*), helmet CSP keeps defaults plus https: images, GET /api/health (200 {ok:true} when MongoDB connected, else 503 {ok:false}), production startup guards for JWT_SECRET/MONGODB_URI with no localhost fallback, root build/start scripts, .nvmrc (Node 20). Owner pre-did Atlas (dedicated biteway_render user, network access) in preparation.

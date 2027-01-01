@@ -10,7 +10,7 @@ describe('Home (F01, real API)', () => {
         <Home />
       </MemoryRouter>,
     );
-    expect(screen.getByLabelText('Search food')).toBeInTheDocument();
+    expect(screen.getByLabelText('Search dishes or restaurants')).toBeInTheDocument();
     expect(await screen.findByText('Coastal Spice Kitchen')).toBeInTheDocument();
     expect(screen.getByText('Napoli Slice')).toBeInTheDocument();
     expect(screen.getAllByText('Closed').length).toBeGreaterThan(0);
