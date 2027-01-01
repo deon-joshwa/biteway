@@ -120,7 +120,7 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - Next step: merge this fix to main, then Manual Deploy (or auto-deploy) on Render starting from commit 864e7e9's successor; confirm logs reach `BiteWay API listening` and /api/health passes.
 
 ### 2026-12-31 | BACKEND | branch: backend/audit-seed-fixes
-- PR: pending (opened immediately after this commit at the end of this session)
+- PR: https://github.com/deon-joshwa/biteway/pull/12
 - Done: Batch 2 audit fixes — replaced the three mismatched seed dish photos (Set Dosa, Prawn Curry duplicate of Chicken Biryani, Veg Biryani gravy pan) with visually checked, HEAD-200 replacements; tightened restaurant/food image validation to https URLs only. Patched the three food documents in the shared DB by name (1 matched/modified each; 0 orders and 2 users preserved; no re-seed, so restaurant/food IDs and the staff restaurant link are unchanged). Full seed-image audit after the fix: all unique URLs return 200. Live API search confirms the new URLs are served for all three dishes.
 - In progress: Batch 2 PR for review/merge, then Phase-2 backend core (reviews, coupons, ETA/hours, password change, GridFS uploads, analytics).
 - Blocked by: nothing.
