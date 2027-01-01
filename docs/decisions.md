@@ -176,3 +176,8 @@ Append only. Record every dependency outside AGENTS.md section 5, every deviatio
 - Decision: (1) CrossRestaurantBanner route guard: banner now only renders on `/search` (always) and `/restaurants/:id` when `id !== cart.restaurantId`; hidden on `/`, `/cart`, and active restaurant page. (2) Mobile cart-line-grid stack: at `<600px`, grid changes from 4-column to 2-row layout — row 1: name/price (left) + line total (right); row 2: qty controls (left) + Remove (right); no overflow at 375px. (3) Filter input/select heights: confirmed `min-height: 44px` on `.filters select` and `.filters input` at 375px.
 - Reason: The 2027-01-01 live re-verification identified: cross-restaurant banner showing on wrong pages (home, cart, active restaurant); mobile cart grid overflowing at 375px; filter inputs/selects needed height verification.
 - Affects: `CrossRestaurantBanner.jsx` (route guard logic), `global.css` (mobile cart grid stack at 600px, filter input heights).
+
+## 2027-01-01 | SHARED | Mobile drawer scroll position preservation
+- Decision: When the mobile drawer opens, save `window.scrollY`, set `document.body.style.top = -${scrollY}px` to maintain visual position while body is `position: fixed`; on close, clear `body.style.top` and restore with `window.scrollTo(0, savedScrollY)`. This prevents the page from jumping to y=0 when opening the drawer while scrolled down.
+- Reason: The 2027-01-01 live re-verification identified: opening the drawer while scrolled down (e.g., 200px) jumps the page back to y=0 because `body.menu-open { position: fixed; height: 100%; width: 100% }` doesn't preserve the scroll offset.
+- Affects: `Header.jsx` (scrollY save/restore, body top offset).

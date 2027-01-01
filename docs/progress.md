@@ -265,3 +265,15 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: nothing.
 - Blocked by: nothing. Email password reset remains deferred pending a provider decision.
 - Next step: done for the final polish scope.
+
+### 2027-01-01 | BACKEND | branch: shared/scroll-fix
+- PR: https://github.com/deon-joshwa/biteway/pull/23 (merged, squash `e3da9c9`, after CI checks (server) + checks (client) passed)
+- Done: Scroll position preservation for mobile drawer merged and deployed:
+  - When drawer opens: saves `window.scrollY`, sets `body.style.top = -${scrollY}px` to maintain visual position while body is `position: fixed`
+  - When drawer closes: clears `body.style.top`, restores scroll with `window.scrollTo(0, savedScrollY)`
+  - Prevents page from jumping to y=0 when opening drawer while scrolled down
+- Verification: server lint clean + 134/134 tests; client lint clean + 38/38 tests; client build clean; real Playwright e2e checkout passes; temporary Playwright spec verified at 375px: body gets negative `top` offset while drawer open (e.g., `-476px`), scroll position restored within 2px tolerance after drawer closes.
+- Render go-live verified 2027-01-01 at https://biteway.onrender.com: `/api/health` 200 `{"ok":true}`, homepage 200 serving new bundle hash `index-55l8-nsA.js` (matches local dist).
+- In progress: nothing.
+- Blocked by: nothing. Email password reset remains deferred pending a provider decision.
+- Next step: done for the scroll fix scope.
