@@ -22,7 +22,10 @@ export default function Header() {
   useEffect(() => {
     if (!menuOpen) return undefined;
     const previousOverflow = document.body.style.overflow;
+    const previousHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    document.body.classList.add('menu-open');
     function onKeyDown(event) {
       if (event.key === 'Escape') {
         setMenuOpen(false);
@@ -32,20 +35,25 @@ export default function Header() {
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
+      document.documentElement.style.overflow = previousHtmlOverflow;
+      document.body.classList.remove('menu-open');
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [menuOpen]);
   return (
-    <header className="site-header">
+    <>
       {menuOpen ? (
         <button
           type="button"
           className="menu-backdrop"
           aria-label="Close menu"
           onClick={() => setMenuOpen(false)}
+          onWheel={(e) => e.preventDefault()}
+          onTouchMove={(e) => e.preventDefault()}
         />
       ) : null}
-      <div className="header-inner">
+      <header className="site-header">
+        <div className="header-inner">
         <NavLink className="brand" to="/">
           Bite<span>Way</span>
         </NavLink>
@@ -103,5 +111,6 @@ export default function Header() {
         </div>
       </div>
     </header>
-  );
+  </>
+);
 }
