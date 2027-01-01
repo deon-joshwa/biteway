@@ -425,10 +425,10 @@ td select { min-height: 44px; border-radius: var(--radius-sm); border: 1px solid
     background: var(--white); font-family: inherit; font-weight: 700; cursor: pointer; color: var(--ink);
   }
   .menu-backdrop {
-    display: block; position: fixed; inset: 0; z-index: 0;
+    display: block; position: fixed; inset: 0; z-index: 39;
     background: rgba(27, 42, 34, 0.38); border: none; padding: 0; cursor: pointer;
   }
-  .header-inner { position: relative; z-index: 1; }
+  .header-inner { position: relative; z-index: 50; }
   .header-navs {
     display: none; position: absolute; top: 100%; left: 0; right: 0;
     background: var(--paper); border-bottom: 2px solid var(--line);

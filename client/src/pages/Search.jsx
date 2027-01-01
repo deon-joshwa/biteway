@@ -207,13 +207,14 @@ export default function Search() {
             {results.length} {results.length === 1 ? 'dish' : 'dishes'} found
           </p>
           <div className="food-list">
-            {results.map((f) => (
+            {results.map((f, index) => (
               <FoodRow
                 key={f.id}
                 food={f}
                 restaurantName={restaurantNames[f.restaurantId] || f.restaurantName}
                 restaurantClosed={Boolean(restaurantClosed[f.restaurantId])}
                 orderingDisabled={restaurantStatus !== 'ready' || Boolean(restaurantClosed[f.restaurantId])}
+                loading={index < 3 ? 'eager' : 'lazy'}
               />
             ))}
           </div>

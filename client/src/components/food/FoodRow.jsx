@@ -7,7 +7,7 @@ import { formatPaise } from '../../utils/money.js';
  * Horizontal food row (AGENTS.md section 11: text left, image right on mobile).
  * Add-to-cart wired to CartContext in F05 (was a placeholder in F02).
  */
-export default function FoodRow({ food, restaurantName, restaurantClosed = false, orderingDisabled }) {
+export default function FoodRow({ food, restaurantName, restaurantClosed = false, orderingDisabled, loading = 'lazy' }) {
   const cart = useCart();
   const [error, setError] = useState('');
   const quantity = cart.quantityOf(food.id);
@@ -34,7 +34,7 @@ export default function FoodRow({ food, restaurantName, restaurantClosed = false
   return (
     <article className="food-row">
       <div className="food-row-text">
-        <p style={{ marginBottom: 4, display: 'flex', gap: 8, alignItems: 'center' }}>
+        <p style={{ marginBottom: 4, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           {food.isVeg ? (
             <span className="veg-mark" aria-label="Vegetarian" title="Vegetarian">●</span>
           ) : (
@@ -107,7 +107,7 @@ export default function FoodRow({ food, restaurantName, restaurantClosed = false
           </p>
         ) : null}
       </div>
-      <SmartImage src={food.image} alt={food.name} size="thumb" />
+      <SmartImage src={food.image} alt={food.name} size="thumb" loading={loading} />
     </article>
   );
 }

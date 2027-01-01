@@ -202,8 +202,8 @@ export default function RestaurantDetail() {
         </EmptyState>
       ) : (
         <div className="food-list">
-          {foods.map((f) => (
-            <FoodRow key={f.id} food={f} restaurantName={restaurant.name} orderingDisabled={!restaurant.isOpen} />
+          {foods.map((f, index) => (
+            <FoodRow key={f.id} food={f} restaurantName={restaurant.name} orderingDisabled={!restaurant.isOpen} loading={index < 3 ? 'eager' : 'lazy'} />
           ))}
         </div>
       )}
