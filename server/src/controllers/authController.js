@@ -34,6 +34,9 @@ async function logout(req, res, next) {
 
 async function me(req, res, next) {
   try {
+    if (!req.user) {
+      return res.json({ user: null });
+    }
     return res.json({ user: authService.serializeUser(req.user) });
   } catch (err) {
     return next(err);

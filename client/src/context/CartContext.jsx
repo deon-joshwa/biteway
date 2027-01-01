@@ -98,12 +98,17 @@ export function CartProvider({ children }) {
   const value = useMemo(() => {
     const count = items.reduce((sum, i) => sum + i.quantity, 0);
     const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+    const existingRestaurantId = items[0]?.restaurantId || null;
+    const existingRestaurantName = items[0]?.restaurantName || null;
+    const hasCrossRestaurantConflict = (food) => {
+      return existingRestaurantId && food.restaurantId && existingRestaurantId !== food.restaurantId;
+    };
     return {
       items,
       count,
       subtotal,
-      restaurantId: items[0]?.restaurantId || null,
-      restaurantName: items[0]?.restaurantName || null,
+      restaurantId: existingRestaurantId,
+      restaurantName: existingRestaurantName,
       addItem,
       increment,
       decrement,
@@ -111,6 +116,7 @@ export function CartProvider({ children }) {
       clearCart,
       clearCartAndAdd,
       quantityOf: (foodId) => items.find((i) => i.foodId === foodId)?.quantity,
+      hasCrossRestaurantConflict,
     };
   }, [items, addItem, increment, decrement, removeItem, clearCart, clearCartAndAdd]);
 

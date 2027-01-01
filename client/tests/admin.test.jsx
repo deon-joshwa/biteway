@@ -99,7 +99,7 @@ describe('Admin (F08, real API)', () => {
     expect(screen.getByRole('link', { name: 'Orders' })).not.toHaveAttribute('aria-current');
 
     fireEvent.change(screen.getByLabelText('Search foods'), { target: { value: 'zzzz-nothing' } });
-    expect(await screen.findByText('No foods match your filters.')).toBeInTheDocument();
+    expect(await screen.findByText('No foods match your search/filters.')).toBeInTheDocument();
   });
 
   it('shows the analytics overview cards for an admin', async () => {

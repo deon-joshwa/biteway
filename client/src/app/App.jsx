@@ -4,6 +4,7 @@ import { AuthProvider } from '../context/AuthContext.jsx';
 import { CartProvider } from '../context/CartContext.jsx';
 import Header from '../components/common/Header.jsx';
 import StickyCartBar from '../components/cart/StickyCartBar.jsx';
+import CrossRestaurantBanner from '../components/cart/CrossRestaurantBanner.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
 import Home from '../pages/Home.jsx';
 import Restaurants from '../pages/Restaurants.jsx';
@@ -83,6 +84,7 @@ export default function App() {
           </main>
         }
       >
+      <CrossRestaurantBanner>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/restaurants" element={<Restaurants />} />
@@ -133,6 +135,7 @@ export default function App() {
         />
         <Route path="*" element={<PageNotFound />} />
       </Routes>
+      </CrossRestaurantBanner>
       </Suspense>
       </div>
         <StickyCartBar />
