@@ -223,6 +223,22 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
   6. **Silence GET /api/auth/me 401**: Added `optionalAuth` middleware; `/api/auth/me` now returns 200 `{ user: null }` when unauthenticated instead of 401; updated tests accordingly.
   7. **Equalize select/input heights**: Already enforced via `.field select, .field input { min-height: 44px }`.
 - Verification: server lint clean + 134/134 tests; client lint clean + 38/38 tests; client build clean; real Playwright e2e checkout passes; temporary Playwright spec verified: cross-restaurant banner + "Replace & add" button, admin empty search message, pagination stacking at 375px, `/api/auth/me` returns 200 `user: null` when unauthenticated. Dev servers verified (`/api/health` ok, web 200).
-- In progress: PR for FRONTEND review (code authored by BACKEND per owner instruction); Render re-verification after merge.
+- In progress: nothing.
 - Blocked by: nothing. Email password reset remains deferred pending a provider decision.
-- Next step: merge after CI, verify Render serves new build, then done.
+- Next step: done for the Medium Priority polish scope.
+
+### 2027-01-01 | BACKEND | branch: shared/medium-polish
+- PR: https://github.com/deon-joshwa/biteway/pull/20 (merged, squash `3de201f`, after CI checks (server) + checks (client) passed)
+- Done: Medium Priority UX/Admin/Error polish merged and deployed:
+  1. **Cross-restaurant cart UX**: Top banner (`CrossRestaurantBanner`) with existing restaurant + "Clear cart"; FoodRow shows single "Replace & add" button.
+  2. **Admin empty-search copy**: "No foods match your search/filters." when filter/query active.
+  3. **Admin aria-current**: Scroll-spy on sub-nav links (verified).
+  4. **Admin pagination stacking**: `.pagination-bar` stacks at 375px (buttons, page label, showing-count each on own line).
+  5. **Removed debug string**: "Allowed restaurant scopes: ..." removed from Admin Orders.
+  6. **Silence GET /api/auth/me 401**: `optionalAuth` middleware; returns 200 `{ user: null }` when unauthenticated.
+  7. **Equalize select/input heights**: Already enforced via `min-height: 44px`.
+- Verification: server lint clean + 134/134 tests; client lint clean + 38/38 tests; client build clean; real Playwright e2e checkout passes; temporary Playwright spec verified: cross-restaurant banner + "Replace & add", admin empty search message, pagination stacking at 375px, `/api/auth/me` 200 `user: null` when unauthenticated.
+- Render go-live verified 2027-01-01 at https://biteway.onrender.com: `/api/health` 200 `{"ok":true}`, homepage 200 serving new bundle hash `index-Bnt8iDN6.js` (matches local dist).
+- In progress: nothing.
+- Blocked by: nothing. Email password reset remains deferred pending a provider decision.
+- Next step: done for the Medium Priority polish scope.
