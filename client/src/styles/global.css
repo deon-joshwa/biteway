@@ -358,6 +358,18 @@ img { display: block; max-width: 100%; }
 .cart-line:last-child, .summary-row:last-child { border-bottom: none; }
 /* Fixed columns keep quantity/total/Remove aligned for long dish names */
 .cart-line-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; }
+@media (max-width: 600px) {
+  .cart-line-grid {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .cart-line-grid > div:first-child { grid-column: 1; grid-row: 1; min-width: 0; }
+  .cart-line-grid .qty-controls { grid-column: 1; grid-row: 2; }
+  .cart-line-grid > span.money[style*="minWidth"] { grid-column: 2; grid-row: 1; justify-self: end; }
+  .cart-line-grid > button.button.danger.small { grid-column: 2; grid-row: 2; justify-self: end; }
+}
 .summary-row.total { font-weight: 700; font-size: 18px; }
 .progress-track { height: 8px; background: var(--stone); border-radius: 999px; overflow: hidden; margin: 8px 0 4px; }
 .progress-fill { height: 100%; background: var(--saffron); }
