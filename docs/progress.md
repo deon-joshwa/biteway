@@ -127,7 +127,7 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - Next step: open this PR, merge after CI (owner instruction: do not wait for B approval in this run), patch shared DB fields, then frontend Phase-2 branch.
 
 ### 2026-12-31 | BACKEND | branch: frontend/phase2-ui
-- PR: pending (opened immediately after this commit at the end of this session)
+- PR: https://github.com/deon-joshwa/biteway/pull/14
 - Done: Phase-2 frontend on the merged backend — restaurant detail reviews (list, aggregate rating display, write-review form gated to unreviewed delivered orders), ETA/hours display, checkout coupon apply/remove with discounted bill, Profile change-password section, Admin board analytics overview cards + top restaurants, ETA/hours admin fields, and GridFS image upload pickers with previews in both admin forms. Fake-API test handlers added for reviews/coupons/stats/uploads/change-password (incl. coupon-aware quote math). Client lint clean; 33 tests pass; production build succeeds; live 375px detail screenshot inspected (ETA/hours meta, new Prawn Curry/Set Dosa photos, Reviews empty state + login prompt).
 - In progress: PR for FRONTEND review (client code authored by BACKEND at owner request, see decisions.md); after merge, Batch 3 admin/mobile UX.
 - Blocked by: nothing. Shared DB already patched for Phase-2 fields/coupons after PR #13 (ratings 0/0, ETA values, WELCOME10/FLAT50 upserted; orders/users preserved).
