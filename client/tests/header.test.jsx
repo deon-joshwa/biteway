@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
@@ -40,6 +40,15 @@ describe('Header role-gated nav', () => {
     expect(await screen.findByRole('link', { name: 'Orders' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Cart' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
+  });
+
+  it('toggles the mobile menu drawer from the Menu button', async () => {
+    const { container } = renderHeader();
+    const toggle = await screen.findByRole('button', { name: 'Menu' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(container.querySelector('.header-navs').classList.contains('open')).toBe(true);
   });
 
   it('hides Orders and Cart from admins (customer-only ordering routes)', async () => {

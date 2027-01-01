@@ -91,6 +91,11 @@ img { display: block; max-width: 100%; }
 .main-nav a { color: var(--ink); text-decoration: none; font-weight: 600; padding: 6px 2px; display: inline-flex; align-items: center; min-height: 44px; }
 .main-nav a.active { color: var(--leaf); border-bottom: 3px solid var(--saffron); }
 .header-spacer { flex: 1; }
+.menu-toggle { display: none; }
+.header-navs { display: contents; }
+.admin-subnav { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 20px; }
+.admin-subnav a { text-decoration: none; }
+[id^="admin-"] { scroll-margin-top: 84px; }
 .cart-link { position: relative; }
 .cart-badge {
   background: var(--saffron);
@@ -367,14 +372,40 @@ td select { min-height: 44px; border-radius: var(--radius-sm); border: 1px solid
 }
 
 @media (max-width: 900px) {
-  /* Single-row scrolling header: keeps the sticky bar compact on mobile/tablet */
+  /* Compact header: brand + Menu button in one row, navs in a drawer below */
   .header-inner { flex-wrap: nowrap; gap: 8px; padding: 8px 12px; }
   .brand { flex: none; }
   .header-spacer { display: none; }
-  .main-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .main-nav::-webkit-scrollbar { display: none; }
-  .main-nav a { white-space: nowrap; }
-  .header-inner .main-nav:last-of-type { flex: none; }
+  .menu-toggle {
+    display: inline-flex; align-items: center; min-height: 44px; margin-left: auto;
+    padding: 8px 14px; border-radius: 999px; border: 1px solid #8b8373;
+    background: var(--white); font-family: inherit; font-weight: 700; cursor: pointer; color: var(--ink);
+  }
+  .header-navs {
+    display: none; position: absolute; top: 100%; left: 0; right: 0;
+    background: var(--paper); border-bottom: 1px solid var(--line); box-shadow: var(--shadow);
+    padding: 8px 16px 16px; flex-direction: column; align-items: stretch; gap: 2px;
+    max-height: calc(100vh - 56px); overflow-y: auto;
+  }
+  .header-navs.open { display: flex; }
+  .header-navs .main-nav { flex-wrap: wrap; overflow: visible; }
+}
+
+@media (max-width: 760px) {
+  /* Stacked admin tables: rows become cards labelled by their column headers */
+  .table-wrap { overflow-x: visible; }
+  table { min-width: 0; }
+  thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  tbody tr {
+    display: block; border: 1px solid var(--line); border-radius: var(--radius-sm);
+    margin-bottom: 12px; padding: 8px 12px; background: var(--white);
+  }
+  td { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: none; padding: 8px 0; }
+  td::before { content: attr(data-label); font-weight: 700; color: var(--ink-soft); flex: none; }
+  td select { max-width: 62%; }
 }
 
 @media (max-width: 480px) {

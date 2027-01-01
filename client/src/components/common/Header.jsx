@@ -1,4 +1,5 @@
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useCart } from '../../context/CartContext.jsx';
 
@@ -8,12 +9,28 @@ export default function Header() {
   // Ordering is customer-only on the API; don't show dead-end links to staff/admin.
   const isCustomerView = !user || user.role === 'customer';
   const navigate = useNavigate();
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
   return (
     <header className="site-header">
       <div className="header-inner">
         <NavLink className="brand" to="/">
           Bite<span>Way</span>
         </NavLink>
+        <button
+          type="button"
+          className="menu-toggle"
+          aria-expanded={menuOpen}
+          aria-controls="mobile-nav"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          Menu
+        </button>
+        <div id="mobile-nav" className={`header-navs${menuOpen ? ' open' : ''}`}>
         <nav className="main-nav" aria-label="Main">
           <NavLink to="/" end>
             Home
@@ -54,6 +71,7 @@ export default function Header() {
             </>
           )}
         </nav>
+        </div>
       </div>
     </header>
   );

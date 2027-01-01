@@ -57,6 +57,9 @@ describe('SmartImage fallback (PR #4 review)', () => {
       </MemoryRouter>,
     );
     fireEvent.error(container.querySelector('.food-row img'));
-    expect(container.querySelector('.food-row img').getAttribute('src')).toBe(FALLBACK_IMAGE_URL);
+    // FoodRow renders thumbnails, so the fallback URL is downsized to w=300.
+    expect(container.querySelector('.food-row img').getAttribute('src')).toBe(
+      FALLBACK_IMAGE_URL.replace('w=900', 'w=300')
+    );
   });
 });
