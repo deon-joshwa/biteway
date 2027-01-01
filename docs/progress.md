@@ -277,3 +277,14 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: nothing.
 - Blocked by: nothing. Email password reset remains deferred pending a provider decision.
 - Next step: done for the scroll fix scope.
+
+### 2027-01-01 | BACKEND | branch: shared/launch-polish
+- PR: https://github.com/deon-joshwa/biteway/pull/24 (merged, squash `8e254d2`, after CI checks (server) + checks (client) passed)
+- Done: Launch polish items merged and deployed:
+  1. **Filter select explicit height**: `height: 44px; box-sizing: border-box;` on `.field select` (and inputs) for consistent 44px touch targets.
+  2. **Pexels thumbnail URLs**: Updated three dish photos in seed-data.js from `w=900` to `w=300` (Set Dosa, Prawn Curry, Veg Biryani) for smaller thumbnail payloads.
+- Verification: server lint clean + 134/134 tests; client lint clean + 38/38 tests; client build clean; real Playwright e2e checkout passes; filter select/input heights verified at 44px in Playwright.
+- Render go-live verified 2027-01-01 at https://biteway.onrender.com: `/api/health` 200 `{"ok":true}`, homepage 200 serving new bundle hash `index-r0LrxRQu.js` (matches local dist).
+- In progress: nothing.
+- Blocked by: nothing. Email password reset remains deferred pending a provider decision.
+- Next step: done for the launch polish scope.

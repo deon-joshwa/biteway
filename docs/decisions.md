@@ -181,3 +181,8 @@ Append only. Record every dependency outside AGENTS.md section 5, every deviatio
 - Decision: When the mobile drawer opens, save `window.scrollY`, set `document.body.style.top = -${scrollY}px` to maintain visual position while body is `position: fixed`; on close, clear `body.style.top` and restore with `window.scrollTo(0, savedScrollY)`. This prevents the page from jumping to y=0 when opening the drawer while scrolled down.
 - Reason: The 2027-01-01 live re-verification identified: opening the drawer while scrolled down (e.g., 200px) jumps the page back to y=0 because `body.menu-open { position: fixed; height: 100%; width: 100% }` doesn't preserve the scroll offset.
 - Affects: `Header.jsx` (scrollY save/restore, body top offset).
+
+## 2027-01-01 | SHARED | Launch polish — filter select height, Pexels thumbnail optimization
+- Decision: (1) Filter select explicit height: added `height: 44px; box-sizing: border-box;` to `.field select` (and inputs) for consistent 44px touch targets across browsers. (2) Pexels thumbnail URLs: updated three dish photos in seed-data.js from `w=900` to `w=300` (Set Dosa, Prawn Curry, Veg Biryani) for smaller thumbnail payloads.
+- Reason: The 2027-01-01 launch polish pass identified: filter selects needed explicit height + box-sizing for consistent 44px height; Pexels images served at full `w=900` for thumbnails wasting bandwidth.
+- Affects: `global.css` (filter select height/box-sizing), `seed-data.js` (3 image URLs).
