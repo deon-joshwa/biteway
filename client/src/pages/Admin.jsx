@@ -5,6 +5,8 @@ import * as restaurantApi from '../services/restaurantApi.js';
 import * as foodApi from '../services/foodApi.js';
 import * as orderApi from '../services/orderApi.js';
 import * as adminApi from '../services/adminApi.js';
+import * as uploadApi from '../services/uploadApi.js';
+import SmartImage from '../components/common/SmartImage.jsx';
 import { nextStatuses, prettyStatus } from '../utils/orderStatus.js';
 import { formatPaise } from '../utils/money.js';
 import { apiErrorText, toApiError } from '../utils/apiError.js';
@@ -17,6 +19,9 @@ const EMPTY_RESTAURANT = {
   image: '',
   rating: '4.0',
   minOrderRupees: '99',
+  etaMinutes: '35',
+  opensAt: '',
+  closesAt: '',
   isOpen: true,
 };
 const EMPTY_USER = {
@@ -61,6 +66,7 @@ export default function Admin() {
 
   const [managedUsers, setManagedUsers] = useState([]);
   const [uForm, setUForm] = useState(EMPTY_USER);
+  const [stats, setStats] = useState(null);
   const [staffNotice, setStaffNotice] = useState(null);
 
   const populateRestaurant = useCallback((r) => {
@@ -75,6 +81,9 @@ export default function Admin() {
       image: r.image || '',
       rating: String(r.rating ?? '4.0'),
       minOrderRupees: String(Math.round((r.minOrder || 0) / 100)),
+      etaMinutes: String(r.etaMinutes ?? 35),
+      opensAt: r.opensAt || '',
+      closesAt: r.closesAt || '',
       isOpen: Boolean(r.isOpen),
     });
   }, []);
@@ -128,6 +137,12 @@ export default function Admin() {
         setFForm((prev) => ({ ...prev, restaurantId: prev.restaurantId || allowed[0].id }));
         if (isAdmin) {
           setUForm((prev) => ({ ...prev, restaurantId: prev.restaurantId || allowed[0].id }));
+          try {
+            const statsRes = await adminApi.getStats();
+            setStats(statsRes);
+          } catch {
+            setStats(null);
+          }
         }
       }
     } catch (e) {
@@ -182,6 +197,9 @@ export default function Admin() {
       image: rForm.image,
       rating: Number(rForm.rating),
       minOrder: Math.round(Number(rForm.minOrderRupees) * 100),
+      etaMinutes: Number(rForm.etaMinutes || 35),
+      ...(rForm.opensAt ? { opensAt: rForm.opensAt } : {}),
+      ...(rForm.closesAt ? { closesAt: rForm.closesAt } : {}),
       isOpen: rForm.isOpen,
     };
   }
@@ -240,6 +258,28 @@ export default function Admin() {
     }
   }
 
+  async function handleImageUpload(kind, e) {
+    const file = e.target.files ? e.target.files[0] : null;
+    if (!file) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const res = await uploadApi.uploadImage(file);
+      if (kind === 'restaurant') {
+        setRForm((prev) => ({ ...prev, image: res.image.url }));
+      } else {
+        setFForm((prev) => ({ ...prev, image: res.image.url }));
+      }
+      setMessage('Image uploaded.');
+    } catch (err) {
+      setError(apiErrorText(err));
+    } finally {
+      setBusy(false);
+      e.target.value = '';
+    }
+  }
+
   const allowedRestaurants = isAdmin ? restaurants : restaurants.filter((r) => r.id === user.restaurantId);
 
   return (
@@ -264,6 +304,66 @@ export default function Admin() {
 
       {!loading ? (
         <>
+          {isAdmin && stats ? (
+            <section className="panel" aria-labelledby="admin-stats-heading">
+              <h2 id="admin-stats-heading" style={{ fontSize: 22 }}>
+                Overview
+              </h2>
+              <p className="muted">All-time totals; revenue counts delivered orders only. “Today” is the current UTC day.</p>
+              <div className="stats-grid">
+                <div className="stat-card">
+                  <p className="stat-label">Today&apos;s orders</p>
+                  <p className="stat-value">{stats.today?.orders ?? 0}</p>
+                </div>
+                <div className="stat-card">
+                  <p className="stat-label">Today&apos;s revenue</p>
+                  <p className="stat-value money">{formatPaise(stats.today?.revenuePaise || 0)}</p>
+                </div>
+                <div className="stat-card">
+                  <p className="stat-label">Total orders</p>
+                  <p className="stat-value">{stats.totals?.orders ?? 0}</p>
+                </div>
+                <div className="stat-card">
+                  <p className="stat-label">Delivered revenue</p>
+                  <p className="stat-value money">{formatPaise(stats.totals?.revenuePaise || 0)}</p>
+                </div>
+                <div className="stat-card">
+                  <p className="stat-label">Average order value</p>
+                  <p className="stat-value money">{formatPaise(stats.totals?.avgOrderValuePaise || 0)}</p>
+                </div>
+                <div className="stat-card">
+                  <p className="stat-label">Placed now</p>
+                  <p className="stat-value">{stats.byStatus?.PLACED ?? 0}</p>
+                </div>
+              </div>
+              {stats.topRestaurants?.length ? (
+                <>
+                  <h3 style={{ marginTop: 16 }}>Top restaurants by revenue</h3>
+                  <div className="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Restaurant</th>
+                          <th>Orders</th>
+                          <th>Revenue</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {stats.topRestaurants.map((t) => (
+                          <tr key={t.restaurantId}>
+                            <td>{t.name}</td>
+                            <td>{t.orders}</td>
+                            <td className="money">{formatPaise(t.revenuePaise)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              ) : null}
+            </section>
+          ) : null}
+
           <section className="panel" aria-labelledby="admin-restaurant-heading">
             <h2 id="admin-restaurant-heading" style={{ fontSize: 22 }}>
               {restaurantMode === 'new' ? 'New restaurant' : 'Edit restaurant'}
@@ -323,12 +423,40 @@ export default function Admin() {
                 <input id="restaurant-image" value={rForm.image} onChange={(e) => setRForm({ ...rForm, image: e.target.value })} />
               </div>
               <div className="field">
+                <label htmlFor="restaurant-image-upload">Upload restaurant image</label>
+                <input
+                  id="restaurant-image-upload"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => handleImageUpload('restaurant', e)}
+                />
+                {rForm.image ? (
+                  <SmartImage
+                    src={rForm.image}
+                    alt={rForm.name}
+                    style={{ width: 160, height: 100, objectFit: 'cover', borderRadius: 8, marginTop: 8 }}
+                  />
+                ) : null}
+              </div>
+              <div className="field">
                 <label htmlFor="restaurant-rating">Rating</label>
                 <input id="restaurant-rating" type="number" step="0.1" min="0" max="5" value={rForm.rating} onChange={(e) => setRForm({ ...rForm, rating: e.target.value })} />
               </div>
               <div className="field">
                 <label htmlFor="restaurant-minorder">Minimum order (₹)</label>
                 <input id="restaurant-minorder" type="number" min="0" step="1" value={rForm.minOrderRupees} onChange={(e) => setRForm({ ...rForm, minOrderRupees: e.target.value })} />
+              </div>
+              <div className="field">
+                <label htmlFor="restaurant-eta">Delivery time (minutes)</label>
+                <input id="restaurant-eta" type="number" min="5" max="180" step="1" value={rForm.etaMinutes} onChange={(e) => setRForm({ ...rForm, etaMinutes: e.target.value })} />
+              </div>
+              <div className="field">
+                <label htmlFor="restaurant-opens">Opens at</label>
+                <input id="restaurant-opens" type="time" value={rForm.opensAt} onChange={(e) => setRForm({ ...rForm, opensAt: e.target.value })} />
+              </div>
+              <div className="field">
+                <label htmlFor="restaurant-closes">Closes at</label>
+                <input id="restaurant-closes" type="time" value={rForm.closesAt} onChange={(e) => setRForm({ ...rForm, closesAt: e.target.value })} />
               </div>
               <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 14 }}>
                 <input type="checkbox" checked={rForm.isOpen} onChange={(e) => setRForm({ ...rForm, isOpen: e.target.checked })} />
@@ -385,6 +513,22 @@ export default function Admin() {
               <div className="field">
                 <label htmlFor="food-image">Image URL</label>
                 <input id="food-image" value={fForm.image} onChange={(e) => setFForm({ ...fForm, image: e.target.value })} />
+              </div>
+              <div className="field">
+                <label htmlFor="food-image-upload">Upload food image</label>
+                <input
+                  id="food-image-upload"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => handleImageUpload('food', e)}
+                />
+                {fForm.image ? (
+                  <SmartImage
+                    src={fForm.image}
+                    alt={fForm.name}
+                    style={{ width: 160, height: 100, objectFit: 'cover', borderRadius: 8, marginTop: 8 }}
+                  />
+                ) : null}
               </div>
               <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
                 <input type="checkbox" checked={fForm.isVeg} onChange={(e) => setFForm({ ...fForm, isVeg: e.target.checked })} />

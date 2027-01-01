@@ -59,4 +59,28 @@ describe('Profile (regression: fields must not show [object Object])', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
     expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
   });
+
+  it('changes the password after verifying the current one, with inline errors', async () => {
+    renderProfile();
+    await screen.findByLabelText('Full name');
+
+    // Wrong current password surfaces the server message in the section.
+    fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'wrong-password' } });
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'newpassword456' } });
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'newpassword456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
+    expect(await screen.findByText('Current password is incorrect.')).toBeInTheDocument();
+
+    // Mismatched confirmation is caught locally.
+    fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'password123' } });
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'different456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
+    expect(await screen.findByText('Passwords do not match')).toBeInTheDocument();
+
+    // Correct current + matching confirmation succeeds and clears the form.
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'newpassword456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
+    expect(await screen.findByText('Password updated.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Current password').value).toBe('');
+  });
 });

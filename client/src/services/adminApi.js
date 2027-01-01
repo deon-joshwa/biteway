@@ -17,6 +17,10 @@ export function createUser(body) {
   return apiRequest('/api/admin/users', { method: 'POST', body });
 }
 
+export function getStats(params = {}) {
+  return apiRequest(`/api/admin/stats${qs(params)}`);
+}
+
 export function deleteUser(id) {
   return apiRequest(`/api/admin/users/${id}`, { method: 'DELETE' });
 }

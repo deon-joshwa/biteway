@@ -76,4 +76,22 @@ describe('Admin (F08, real API)', () => {
     expect(await screen.findByText(/password: String must contain at least 8/)).toBeInTheDocument();
     expect(screen.queryByText('shortpw@example.com')).toBeNull();
   });
+
+  it('shows the analytics overview cards for an admin', async () => {
+    renderAdmin('admin@example.com');
+    expect(await screen.findByText('Overview')).toBeInTheDocument();
+    expect(screen.getByText("Today's orders")).toBeInTheDocument();
+    expect(screen.getByText("Today's revenue")).toBeInTheDocument();
+  });
+
+  it('uploads a food image and fills the food image URL from the response', async () => {
+    const { container } = renderAdmin('admin@example.com');
+    expect(await screen.findByText('Staff accounts')).toBeInTheDocument();
+
+    const file = new File(['x'], 'dish.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('Upload food image'), { target: { files: [file] } });
+
+    expect(await screen.findByText('Image uploaded.')).toBeInTheDocument();
+    expect(container.querySelector('#food-image').value).toMatch(/^\/api\/uploads\/[a-f0-9]{24}$/);
+  });
 });

@@ -261,6 +261,13 @@ img { display: block; max-width: 100%; }
   padding: 18px;
 }
 .panel + .panel { margin-top: 16px; }
+
+/* Admin stats cards */
+.stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
+@media (min-width: 760px) { .stats-grid { grid-template-columns: repeat(3, 1fr); } }
+.stat-card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 14px; }
+.stat-label { color: var(--ink-soft); font-size: 14px; margin: 0; }
+.stat-value { font-family: var(--font-display); font-size: 28px; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
 .filters {
   background: var(--white);
   border: 1px solid var(--line);
