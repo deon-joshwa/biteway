@@ -23,6 +23,7 @@ const menuQuerySchema = z.object({
 });
 
 const listFoodsQuerySchema = z.object({
+  restaurantId: objectIdString.optional(),
   q: optionalTrimmedString,
   category: optionalTrimmedString,
   veg: vegQuerySchema,

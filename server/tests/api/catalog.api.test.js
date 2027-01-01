@@ -206,4 +206,10 @@ describe('GET /api/foods', () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
+
+  it('filters by restaurantId', async () => {
+    const res = await request(app).get(`/api/foods?restaurantId=${closedCafe._id}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.map((f) => f.name)).toEqual(['Garlic Bread']);
+  });
 });
