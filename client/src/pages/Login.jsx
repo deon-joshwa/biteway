@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import PasswordInput from '../components/common/PasswordInput.jsx';
 import { loginSchema, schemaErrors } from '../utils/validators.js';
 import { toApiError } from '../utils/apiError.js';
 
@@ -35,7 +36,7 @@ export default function Login() {
 
   return (
     <main className="page">
-      <div className="auth-wrap">
+      <div className="auth-wrap auth-card">
         <h1>Log in</h1>
         <p className="muted">Welcome back. Your orders and saved addresses live here.</p>
         <form onSubmit={onSubmit} noValidate>
@@ -56,23 +57,17 @@ export default function Login() {
               </p>
             ) : null}
           </div>
-          <div className="field">
-            <label htmlFor="login-password">Password</label>
-            <input
-              id="login-password"
-              type="password"
-              autoComplete="current-password"
-              value={form.password}
-              aria-describedby={errors.password ? 'login-password-error' : undefined}
-              aria-invalid={Boolean(errors.password)}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-            />
-            {errors.password ? (
-              <p className="field-error" id="login-password-error">
-                {errors.password}
-              </p>
-            ) : null}
-          </div>
+          <PasswordInput
+            id="login-password"
+            label="Password"
+            autoComplete="current-password"
+            value={form.password}
+            error={errors.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+          />
+          <p style={{ marginTop: -4 }}>
+            <Link to="/forgot-password">Forgot password?</Link>
+          </p>
           {serverError ? (
             <p className="field-error" role="alert">
               {serverError}

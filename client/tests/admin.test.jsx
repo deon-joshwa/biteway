@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
 import Admin from '../src/pages/Admin.jsx';
 import { RESTAURANTS, fakeState, setSession } from './helpers/fakeApi.js';
@@ -91,10 +91,15 @@ describe('Admin (F08, real API)', () => {
   });
 
   it('shows a filters empty message and marks the active sub-nav section', async () => {
+    const scrollSpy = vi.fn();
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollSpy;
     renderAdmin('admin@example.com');
     expect(await screen.findByRole('heading', { name: 'Staff accounts' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: 'Foods' }));
+    expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    Element.prototype.scrollIntoView = originalScrollIntoView;
     expect(screen.getByRole('link', { name: 'Foods' })).toHaveAttribute('aria-current', 'true');
     expect(screen.getByRole('link', { name: 'Orders' })).not.toHaveAttribute('aria-current');
 
@@ -118,5 +123,21 @@ describe('Admin (F08, real API)', () => {
 
     expect(await screen.findByText('Image uploaded.')).toBeInTheDocument();
     expect(container.querySelector('#food-image').value).toMatch(/^\/api\/uploads\/[a-f0-9]{24}$/);
+  });
+
+  it('paginates foods to page 2 when there are more than 50 (limit: 50)', async () => {
+    const template = fakeState.foods[0];
+    for (let i = 1; i <= 55; i += 1) {
+      fakeState.foods.push({ ...template, id: `bulk-${i}`, name: `Bulk Dish ${i}` });
+    }
+    renderAdmin('admin@example.com');
+    expect(await screen.findByText('Page 1 of 2')).toBeInTheDocument();
+    expect(screen.queryByText('Bulk Dish 55')).toBeNull();
+
+    // First Next button on the page belongs to the Foods pagination bar.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Next' })[0]);
+
+    expect(await screen.findByText('Bulk Dish 55')).toBeInTheDocument();
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
   });
 });

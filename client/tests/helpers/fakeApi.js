@@ -345,6 +345,10 @@ async function fakeFetch(url, options = {}) {
     fakeState.sessionEmail = null;
     return new Response(null, { status: 204 });
   }
+  if (path === '/api/auth/forgot-password' && method === 'POST') {
+    // Anti-enumeration: identical generic response whether or not the account exists.
+    return jsonResponse(200, { message: 'If an account exists for that email, reset instructions will be sent.' });
+  }
   if (path === '/api/auth/change-password' && method === 'POST') {
     if (!me) return errorResponse(401, 'UNAUTHENTICATED', 'Authentication required.');
     if (me.password !== body.currentPassword) {

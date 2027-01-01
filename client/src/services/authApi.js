@@ -15,6 +15,10 @@ export function me() {
 export function updateMe(body) {
   return apiRequest('/api/auth/me', { method: 'PATCH', body });
 }
+// REQ-002 (docs/requests.md): backend endpoint pending; page always shows a generic response.
+export function forgotPassword(body) {
+  return apiRequest('/api/auth/forgot-password', { method: 'POST', body });
+}
 export function changePassword(body) {
   return apiRequest('/api/auth/change-password', { method: 'POST', body });
 }

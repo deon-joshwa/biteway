@@ -12,7 +12,9 @@
   --leaf-tint: #e6efe9;
   --saffron-tint: #fbf0dc;
   --chili-tint: #f9e9e5;
-  --line: #ddd3c0;
+  /* Darkened from #ddd3c0 (1.48:1 on white) so border contrast meets WCAG 3:1:
+     #97835f measures 3.67:1 on white and 3.43:1 on --paper. */
+  --line: #97835f;
   --white: #ffffff;
 
   --font-display: "Fraunces", Georgia, serif;

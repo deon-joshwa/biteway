@@ -52,6 +52,14 @@ img { display: block; max-width: 100%; }
 
 .price, .money { font-variant-numeric: tabular-nums; }
 
+/* Screen-reader-only text (keeps heading order intact without visual change) */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+/* Skip-link target receives programmatic focus; no giant outline around the page. */
+#main:focus { outline: none; }
+
 .page {
   width: 100%;
   max-width: var(--max-width);
@@ -93,9 +101,15 @@ img { display: block; max-width: 100%; }
 .header-spacer { flex: 1; }
 .menu-toggle { display: none; }
 .header-navs { display: contents; }
-.admin-subnav { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 20px; }
+.admin-subnav {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  position: sticky; top: 68px; z-index: 30;
+  background: var(--paper); padding: 10px 0; margin: 14px 0 20px;
+}
 .admin-subnav a { text-decoration: none; }
-.menu-backdrop { display: none; }
+.chip[aria-current="true"] { background: var(--leaf); color: var(--white); border-color: var(--leaf); }
+@media (max-width: 900px) { .admin-subnav { top: 60px; } }
+.menu-backdrop { display: none; touch-action: none; }
 .pagination-bar { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
 .pagination-bar .page-label { white-space: nowrap; }
 @media (max-width: 480px) {
@@ -103,7 +117,8 @@ img { display: block; max-width: 100%; }
   .pagination-bar .page-label { order: -1; text-align: center; }
   .pagination-bar .pagination-showing { order: 99; text-align: center; }
 }
-[id^="admin-"] { scroll-margin-top: 84px; }
+/* Headings clear the sticky header (~68px) plus the sticky admin sub-nav (~64px). */
+[id^="admin-"] { scroll-margin-top: 132px; }
 .cart-link { position: relative; }
 .cart-badge {
   background: var(--saffron);
@@ -136,7 +151,7 @@ img { display: block; max-width: 100%; }
 }
 .button:hover { background: var(--leaf-dark); }
 .button:disabled { opacity: 0.5; cursor: not-allowed; }
-.button.secondary { background: var(--white); color: var(--ink); border-color: #8b8373; }
+.button.secondary { background: var(--white); color: var(--ink); border-color: var(--line); }
 .button.secondary:hover { background: var(--stone); }
 .button.danger { background: var(--white); color: var(--chili); border-color: var(--chili); }
 .button.danger:hover { background: var(--chili-tint); }
@@ -148,7 +163,7 @@ img { display: block; max-width: 100%; }
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid #8b8373;
+  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--white);
   color: var(--ink);
@@ -156,6 +171,15 @@ img { display: block; max-width: 100%; }
   font-size: 16px;
 }
 .field textarea { min-height: 72px; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--leaf); }
+/* Brand the native search clear (x) button in the leaf palette instead of browser blue. */
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none; appearance: none;
+  width: 22px; height: 22px; margin-right: 2px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232F6B4F' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: center; background-size: 16px 16px;
+}
+input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
 .field-error { color: var(--chili); font-size: 14px; margin-top: 4px; }
 
 /* Search hero + chips */
@@ -167,7 +191,7 @@ img { display: block; max-width: 100%; }
   min-width: 0;
   min-height: 48px;
   padding: 10px 14px;
-  border: 1px solid #8b8373;
+  border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--white);
   font-size: 16px;
@@ -216,7 +240,8 @@ img { display: block; max-width: 100%; }
 .img-fallback { display: block; background: var(--stone); }
 .restaurant-card .img-fallback { width: 100%; height: 170px; }
 .food-row .img-fallback { width: 104px; height: 104px; border-radius: var(--radius-sm); flex: none; }
-.restaurant-card-body { padding: 14px 16px 16px; }
+.restaurant-card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; flex: 1; }
+.card-badge-row { margin-top: auto; padding-top: 10px; margin-bottom: 0; }
 .restaurant-card h3 { margin-bottom: 2px; }
 .card-meta { color: var(--ink-soft); font-size: 14px; margin: 0; }
 
@@ -320,11 +345,21 @@ img { display: block; max-width: 100%; }
   .field-clear { grid-column: 4; }
 }
 
-/* Equalize select/input heights */
-.field select, .field input[type="search"], .field input[type="number"] {
+/* Equalize select/input heights: explicit 44px (not just min-height) so native
+   selects cannot measure taller than inputs from line-height/padding. */
+.field select,
+.field input[type="search"],
+.field input[type="number"],
+.field input[type="text"],
+.field input[type="email"],
+.field input[type="tel"],
+.field input[type="password"],
+.filters select,
+.filters input {
   height: 44px;
   min-height: 44px;
   box-sizing: border-box;
+  line-height: 1.25;
 }
 
 /* Restaurant closed badge - prevent wrapping on mobile */
@@ -421,10 +456,22 @@ img { display: block; max-width: 100%; }
 table { border-collapse: collapse; width: 100%; min-width: 560px; }
 th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-size: 14px; }
-td select { min-height: 44px; border-radius: var(--radius-sm); border: 1px solid #8b8373; font-family: inherit; }
+td select { min-height: 44px; border-radius: var(--radius-sm); border: 1px solid var(--line); font-family: inherit; }
 
 /* Auth pages */
 .auth-wrap { max-width: 440px; margin: 0 auto; }
+.auth-card {
+  background: var(--white); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 24px 20px;
+}
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 68px; }
+.password-toggle {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  min-height: 36px; padding: 6px 10px; border: none; border-radius: 999px;
+  background: transparent; color: var(--leaf-dark); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.results-heading { font-size: 18px; font-family: var(--font-body); color: var(--ink-soft); font-weight: 600; }
 
 /* Cross-restaurant cart banner */
 .cross-restaurant-banner {
@@ -460,19 +507,19 @@ td select { min-height: 44px; border-radius: var(--radius-sm); border: 1px solid
   .header-spacer { display: none; }
   .menu-toggle {
     display: inline-flex; align-items: center; min-height: 44px; margin-left: auto;
-    padding: 8px 14px; border-radius: 999px; border: 1px solid #8b8373;
+    padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line);
     background: var(--white); font-family: inherit; font-weight: 700; cursor: pointer; color: var(--ink);
   }
   .menu-backdrop {
     display: block; position: fixed; inset: 0; z-index: 39;
     background: rgba(27, 42, 34, 0.38); border: none; padding: 0; cursor: pointer;
   }
-  body.menu-open,
-  body.menu-open html {
+  /* Lock scroll on body only: setting overflow:hidden on BOTH html and body
+     breaks position:sticky in Chromium (measured: headerTop=-scrollY, drawer
+     off-screen). Body-only keeps the sticky header pinned and scroll intact. */
+  body.menu-open {
     overflow: hidden;
-    height: 100%;
-    position: fixed;
-    width: 100%;
+    overscroll-behavior: none;
   }
   .header-inner { position: relative; z-index: 50; }
   .header-navs {

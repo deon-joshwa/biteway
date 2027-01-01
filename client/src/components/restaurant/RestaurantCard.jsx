@@ -16,7 +16,7 @@ export default function RestaurantCard({ restaurant }) {
           {restaurant.reviewCount > 0 ? ` (${restaurant.reviewCount} reviews)` : ''}, Minimum{' '}
           <span className="price">{formatPaise(restaurant.minOrder)}</span>
         </p>
-        <p style={{ marginTop: 8 }}>
+        <p className="card-badge-row">
           {restaurant.isOpen ? (
             <span className="badge open">Open now</span>
           ) : (

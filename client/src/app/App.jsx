@@ -11,6 +11,7 @@ import Restaurants from '../pages/Restaurants.jsx';
 import RestaurantDetail from '../pages/RestaurantDetail.jsx';
 import Search from '../pages/Search.jsx';
 import Login from '../pages/Login.jsx';
+import ForgotPassword from '../pages/ForgotPassword.jsx';
 import Register from '../pages/Register.jsx';
 import Cart from '../pages/Cart.jsx';
 import { Loading } from '../components/common/States.jsx';
@@ -49,6 +50,7 @@ const ROUTE_TITLES = {
   '/cart': 'Cart — BiteWay',
   '/checkout': 'Checkout — BiteWay',
   '/login': 'Log in — BiteWay',
+  '/forgot-password': 'Forgot password — BiteWay',
   '/register': 'Register — BiteWay',
   '/orders': 'Your orders — BiteWay',
   '/profile': 'Profile — BiteWay',
@@ -73,10 +75,10 @@ export default function App() {
     <AuthProvider>
       <CartProvider>
         <a className="skip-link" href="#main">
-          Skip to content
+          Skip to main content
         </a>
         <Header />
-      <div id="main">
+      <div id="main" tabIndex={-1}>
       <Suspense
         fallback={
           <main className="page">
@@ -100,6 +102,7 @@ export default function App() {
           }
         />
         <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/register" element={<Register />} />
         <Route
           path="/orders"

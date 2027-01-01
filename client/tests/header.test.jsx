@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
 import { CartProvider } from '../src/context/CartContext.jsx';
 import Header from '../src/components/common/Header.jsx';
@@ -51,23 +51,33 @@ describe('Header role-gated nav', () => {
     expect(container.querySelector('.header-navs').classList.contains('open')).toBe(true);
   });
 
-  it('closes the drawer on Escape and on backdrop click, locking body scroll while open', async () => {
+  it('closes the drawer on Escape and on backdrop click, locking scroll via classes only', async () => {
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const { container } = renderHeader();
     const toggle = await screen.findByRole('button', { name: 'Menu' });
 
     fireEvent.click(toggle);
-    expect(document.body.style.overflow).toBe('hidden');
+    // Scroll lock is class-based (html + body .menu-open); no fixed-body/top hack,
+    // so the sticky header + drawer stay on screen and scroll position is preserved.
+    expect(document.documentElement.classList.contains('menu-open')).toBe(true);
+    expect(document.body.classList.contains('menu-open')).toBe(true);
+    expect(document.body.style.top).toBe('');
+    expect(document.body.style.overflow).toBe('');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(document.body.style.overflow).toBe('');
+    expect(document.documentElement.classList.contains('menu-open')).toBe(false);
+    expect(document.body.classList.contains('menu-open')).toBe(false);
     expect(container.querySelector('.header-navs').classList.contains('open')).toBe(false);
     expect(document.activeElement).toBe(toggle);
+    expect(scrollToSpy).not.toHaveBeenCalled();
 
     fireEvent.click(toggle);
-    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.body.classList.contains('menu-open')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Close menu' }));
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(document.body.style.overflow).toBe('');
+    expect(document.documentElement.classList.contains('menu-open')).toBe(false);
+    expect(document.body.classList.contains('menu-open')).toBe(false);
+    scrollToSpy.mockRestore();
   });
 
   it('hides Orders and Cart from admins (customer-only ordering routes)', async () => {

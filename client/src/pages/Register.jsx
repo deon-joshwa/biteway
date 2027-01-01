@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import PasswordInput from '../components/common/PasswordInput.jsx';
 import { registerSchema, schemaErrors } from '../utils/validators.js';
 import { toApiError } from '../utils/apiError.js';
 
@@ -41,11 +42,23 @@ export default function Register() {
 
   return (
     <main className="page">
-      <div className="auth-wrap">
+      <div className="auth-wrap auth-card">
         <h1>Create your account</h1>
         <p className="muted">Save addresses, track orders, and check out faster next time.</p>
         <form onSubmit={onSubmit} noValidate>
-          {FIELDS.map((f) => (
+          {FIELDS.map((f) =>
+            f.key === 'password' ? (
+              <PasswordInput
+                key={f.key}
+                id={f.id}
+                label={f.label}
+                autoComplete={f.autoComplete}
+                hint={f.hint}
+                value={form[f.key]}
+                error={errors[f.key]}
+                onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+              />
+            ) : (
             <div className="field" key={f.key}>
               <label htmlFor={f.id}>{f.label}</label>
               <input

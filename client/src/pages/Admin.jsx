@@ -214,7 +214,12 @@ export default function Admin() {
 
   const subnavLinkProps = (id) => ({
     'aria-current': activeSection === id ? 'true' : undefined,
-    onClick: () => setActiveSection(id),
+    onClick: (event) => {
+      event.preventDefault();
+      setActiveSection(id);
+      document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      window.history.pushState(null, '', `#${id}`);
+    },
   });
 
   if (!user) return null;

@@ -16,6 +16,7 @@ export default function Search() {
 
   const [results, setResults] = useState([]);
   const [restaurantNames, setRestaurantNames] = useState({});
+  const [restaurantMinOrders, setRestaurantMinOrders] = useState({});
   const [restaurantClosed, setRestaurantClosed] = useState({});
   // Results must not render as orderable until the closed-map is known;
   // rendering first let closed-restaurant dishes show active buttons.
@@ -51,12 +52,15 @@ export default function Search() {
         const res = await listRestaurants({ limit: 50 });
         const names = {};
         const closed = {};
+        const minOrders = {};
         for (const r of res.data || []) {
           names[r.id] = r.name;
           closed[r.id] = !r.isOpen;
+          minOrders[r.id] = r.minOrder;
         }
         if (!cancelled) {
           setRestaurantNames(names);
+          setRestaurantMinOrders(minOrders);
           setRestaurantClosed(closed);
           setRestaurantStatus('ready');
         }
@@ -203,15 +207,16 @@ export default function Search() {
       )}
       {status === 'ready' && restaurantStatus !== 'loading' && results.length > 0 && (
         <>
-          <p className="muted" role="status">
+          <h2 className="results-heading">
             {results.length} {results.length === 1 ? 'dish' : 'dishes'} found
-          </p>
+          </h2>
           <div className="food-list">
             {results.map((f, index) => (
               <FoodRow
                 key={f.id}
                 food={f}
                 restaurantName={restaurantNames[f.restaurantId] || f.restaurantName}
+                restaurantMinOrder={restaurantMinOrders[f.restaurantId]}
                 restaurantClosed={Boolean(restaurantClosed[f.restaurantId])}
                 orderingDisabled={restaurantStatus !== 'ready' || Boolean(restaurantClosed[f.restaurantId])}
                 loading={index < 3 ? 'eager' : 'lazy'}

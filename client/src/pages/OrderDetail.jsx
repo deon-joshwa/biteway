@@ -43,6 +43,7 @@ export default function OrderDetail() {
   if (!order) {
     return (
       <main className="page">
+        <h1>Order details</h1>
         <ErrorState message={error || 'Order not found.'} onRetry={refetch} />
         <p style={{ textAlign: 'center', marginTop: 16 }}>
           <Link to="/orders">View all orders</Link>

@@ -18,16 +18,12 @@ export default function Header() {
   }, [location.pathname]);
 
   // While the mobile drawer is open: Escape closes it (focus returns to the
-  // Menu button) and body scroll is locked so the page behind doesn't drift.
-  // Also preserve scroll position: save scrollY, set body top, restore on close.
+  // Menu button) and scrolling is locked via the .menu-open CSS classes only.
+  // Never position:fixed the body or set body.style.top here: that pulls the
+  // sticky header/drawer off-screen and drifts scroll position on close.
   useEffect(() => {
     if (!menuOpen) return undefined;
-    const previousOverflow = document.body.style.overflow;
-    const previousHtmlOverflow = document.documentElement.style.overflow;
-    const scrollY = window.scrollY;
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
-    document.body.style.top = `-${scrollY}px`;
+    document.documentElement.classList.add('menu-open');
     document.body.classList.add('menu-open');
     function onKeyDown(event) {
       if (event.key === 'Escape') {
@@ -37,11 +33,8 @@ export default function Header() {
     }
     document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
-      document.documentElement.style.overflow = previousHtmlOverflow;
-      document.body.style.top = '';
+      document.documentElement.classList.remove('menu-open');
       document.body.classList.remove('menu-open');
-      window.scrollTo(0, scrollY);
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [menuOpen]);
@@ -53,8 +46,6 @@ export default function Header() {
           className="menu-backdrop"
           aria-label="Close menu"
           onClick={() => setMenuOpen(false)}
-          onWheel={(e) => e.preventDefault()}
-          onTouchMove={(e) => e.preventDefault()}
         />
       ) : null}
       <header className="site-header">

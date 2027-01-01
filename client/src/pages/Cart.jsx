@@ -47,7 +47,11 @@ export default function Cart() {
   const rules = DEFAULT_MONEY_RULES();
   const freeAt = rules.freeDeliveryThresholdPaise;
   const toFreeDelivery = Math.max(0, freeAt - cart.subtotal);
-  const belowMinimum = restaurant ? cart.subtotal < restaurant.minOrder : false;
+  // Prefer the live restaurant minimum, falling back to the snapshot stored
+  // when the item was added, so the minimum line renders (and gates checkout)
+  // identically before/after the fetch settles on every viewport.
+  const minOrder = restaurant?.minOrder ?? cart.items[0]?.restaurantMinOrder ?? null;
+  const belowMinimum = minOrder != null && cart.subtotal < minOrder;
   const checkoutDisabled = belowMinimum || orderingDisabledForRole;
 
   return (
@@ -127,19 +131,23 @@ export default function Cart() {
               style={{ width: `${Math.min(100, (cart.subtotal / freeAt) * 100)}%`, background: belowMinimum ? undefined : 'var(--leaf)' }}
             />
           </div>
-          {restaurant ? (
+          {minOrder != null ? (
             <p className="muted">
-              Minimum order <span className="money">{formatPaise(restaurant.minOrder)}</span>
+              Minimum order <span className="money">{formatPaise(minOrder)}</span>
               {belowMinimum ? (
                 <span className="error-text" role="alert">
                   {' '}
-                  — your subtotal is below the minimum. Add {formatPaise(restaurant.minOrder - cart.subtotal)} more.
+                  — your subtotal is below the minimum. Add {formatPaise(minOrder - cart.subtotal)} more.
                 </span>
               ) : (
                 ' — met ✓'
               )}
             </p>
-          ) : null}
+          ) : (
+            <p className="muted" role="status">
+              Minimum order — checking with the restaurant…
+            </p>
+          )}
           <p className="muted">Delivery fee and tax are calculated at checkout — the server total is final.</p>
           <Link
             className="button"

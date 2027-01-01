@@ -7,7 +7,7 @@ import { formatPaise } from '../../utils/money.js';
  * Horizontal food row (AGENTS.md section 11: text left, image right on mobile).
  * Add-to-cart wired to CartContext in F05 (was a placeholder in F02).
  */
-export default function FoodRow({ food, restaurantName, restaurantClosed = false, orderingDisabled, loading = 'lazy' }) {
+export default function FoodRow({ food, restaurantName, restaurantMinOrder, restaurantClosed = false, orderingDisabled, loading = 'lazy' }) {
   const cart = useCart();
   const [error, setError] = useState('');
   const quantity = cart.quantityOf(food.id);
@@ -17,7 +17,11 @@ export default function FoodRow({ food, restaurantName, restaurantClosed = false
   function add() {
     setError('');
     try {
-      cart.addItem({ ...food, restaurantName: restaurantName || food.restaurantName || null });
+      cart.addItem({
+        ...food,
+        restaurantName: restaurantName || food.restaurantName || null,
+        restaurantMinOrder: restaurantMinOrder ?? food.restaurantMinOrder ?? null,
+      });
     } catch (e) {
       setError(e.message);
     }
@@ -25,7 +29,11 @@ export default function FoodRow({ food, restaurantName, restaurantClosed = false
 
   function replaceAndAdd() {
     setError('');
-    cart.clearCartAndAdd({ ...food, restaurantName: restaurantName || food.restaurantName || null });
+    cart.clearCartAndAdd({
+      ...food,
+      restaurantName: restaurantName || food.restaurantName || null,
+      restaurantMinOrder: restaurantMinOrder ?? food.restaurantMinOrder ?? null,
+    });
   }
 
   return (
@@ -33,9 +41,13 @@ export default function FoodRow({ food, restaurantName, restaurantClosed = false
       <div className="food-row-text">
         <p style={{ marginBottom: 4, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           {food.isVeg ? (
-            <span className="veg-mark" aria-label="Vegetarian" title="Vegetarian">●</span>
+            <span className="veg-mark" role="img" aria-label="Vegetarian" title="Vegetarian">
+              <span aria-hidden="true">●</span>
+            </span>
           ) : (
-            <span className="nonveg-mark" aria-label="Non-vegetarian" title="Non-vegetarian">▲</span>
+            <span className="nonveg-mark" role="img" aria-label="Non-vegetarian" title="Non-vegetarian">
+              <span aria-hidden="true">▲</span>
+            </span>
           )}
           <span className="badge price money">{formatPaise(food.price)}</span>
           {restaurantName ? (

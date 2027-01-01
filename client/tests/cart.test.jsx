@@ -57,6 +57,36 @@ describe('CartContext (F05)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/Clear the cart/);
   });
 
+  it('cart summary always shows the minimum-order line (snapshot-backed)', async () => {
+    localStorage.setItem(
+      'biteway_cart_v1',
+      JSON.stringify([
+        {
+          foodId: dosa.id,
+          name: dosa.name,
+          price: dosa.price,
+          image: '',
+          isVeg: true,
+          restaurantId: dosa.restaurantId,
+          restaurantName: 'Coastal Spice Kitchen',
+          restaurantMinOrder: 9900,
+          quantity: 2,
+        },
+      ]),
+    );
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <CartProvider>
+            <Cart />
+          </CartProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/Minimum order/)).toBeInTheDocument();
+    expect(screen.getByText(/met ✓/)).toBeInTheDocument();
+  });
+
   it('cart page shows the empty state with guidance', () => {
     render(
       <MemoryRouter>

@@ -52,6 +52,7 @@ export function CartProvider({ children }) {
             isVeg: food.isVeg,
             restaurantId,
             restaurantName: food.restaurantName || null,
+            restaurantMinOrder: Number.isInteger(food.restaurantMinOrder) ? food.restaurantMinOrder : null,
             quantity: 1,
           },
         ];
@@ -90,6 +91,7 @@ export function CartProvider({ children }) {
         isVeg: food.isVeg,
         restaurantId: food.restaurantId,
         restaurantName: food.restaurantName || null,
+        restaurantMinOrder: Number.isInteger(food.restaurantMinOrder) ? food.restaurantMinOrder : null,
         quantity: 1,
       },
     ]);
@@ -109,6 +111,7 @@ export function CartProvider({ children }) {
       subtotal,
       restaurantId: existingRestaurantId,
       restaurantName: existingRestaurantName,
+      restaurantMinOrder: items[0]?.restaurantMinOrder ?? null,
       addItem,
       increment,
       decrement,

@@ -107,11 +107,14 @@ export default function Restaurants() {
         </EmptyState>
       )}
       {status === 'ready' && filtered.length > 0 && (
-        <div className="card-grid">
-          {filtered.map((r) => (
-            <RestaurantCard key={r.id} restaurant={r} />
-          ))}
-        </div>
+        <>
+          <h2 className="sr-only">Restaurant results</h2>
+          <div className="card-grid">
+            {filtered.map((r) => (
+              <RestaurantCard key={r.id} restaurant={r} />
+            ))}
+          </div>
+        </>
       )}
     </main>
   );

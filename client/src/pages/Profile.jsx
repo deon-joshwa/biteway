@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
+import PasswordInput from '../components/common/PasswordInput.jsx';
 import * as authApi from '../services/authApi.js';
 import { addressSchema, profileSchema, schemaErrors } from '../utils/validators.js';
 import { apiErrorText } from '../utils/apiError.js';
@@ -106,7 +107,18 @@ export default function Profile() {
     }
   }
 
-  const field = (id, key, label, value, setValue, errors, type = 'text') => (
+  const field = (id, key, label, value, setValue, errors, type = 'text') =>
+    type === 'password' ? (
+      <PasswordInput
+        key={key}
+        id={id}
+        label={label}
+        autoComplete={key.includes('current') ? 'current-password' : 'new-password'}
+        value={value[key] ?? ''}
+        error={errors[key]}
+        onChange={(e) => setValue({ ...value, [key]: e.target.value })}
+      />
+    ) : (
     <div className="field" key={key}>
       <label htmlFor={id}>{label}</label>
       <input
