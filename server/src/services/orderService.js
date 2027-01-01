@@ -2,7 +2,9 @@ const mongoose = require('mongoose');
 const Restaurant = require('../models/Restaurant');
 const Food = require('../models/Food');
 const Order = require('../models/Order');
+const env = require('../config/env');
 const { calculatePricing } = require('./pricing');
+const couponService = require('./couponService');
 const { isGraphTransition, canTransition } = require('./orderStatus');
 const { deliveryAddressFieldsSchema } = require('../validators/orderValidators');
 const { ApiError } = require('../middleware/errorHandler');
@@ -13,7 +15,7 @@ const { ApiError } = require('../middleware/errorHandler');
  * Address/phone validation and the expectedTotal check are order-placement
  * steps (createOrder), so they are not part of resolveCart.
  */
-async function resolveCart(restaurantId, items) {
+async function resolveCart(restaurantId, items, couponCode = null) {
   if (!Array.isArray(items) || items.length === 0) {
     throw new ApiError(400, 'CART_EMPTY', 'Cart is empty.');
   }
@@ -66,9 +68,9 @@ async function resolveCart(restaurantId, items) {
     unitPrice: itemFoods[index].price,
     quantity: item.quantity,
   }));
-  const pricing = calculatePricing(snapshotLines);
+  const preliminary = calculatePricing(snapshotLines);
 
-  if (pricing.subtotal < restaurant.minOrder) {
+  if (preliminary.subtotal < restaurant.minOrder) {
     throw new ApiError(
       409,
       'BELOW_MINIMUM_ORDER',
@@ -77,11 +79,17 @@ async function resolveCart(restaurantId, items) {
     );
   }
 
-  return { restaurant, pricing };
+  let coupon = null;
+  if (couponCode) {
+    coupon = await couponService.resolveCoupon(couponCode, preliminary.subtotal, restaurant._id);
+  }
+  const pricing = calculatePricing(snapshotLines, env.money, coupon);
+
+  return { restaurant, pricing, coupon };
 }
 
-async function buildQuote(restaurantId, items) {
-  const { pricing } = await resolveCart(restaurantId, items);
+async function buildQuote(restaurantId, items, couponCode = null) {
+  const { pricing, coupon } = await resolveCart(restaurantId, items, couponCode);
   return {
     subtotal: pricing.subtotal,
     deliveryFee: pricing.deliveryFee,
@@ -89,6 +97,7 @@ async function buildQuote(restaurantId, items) {
     discount: pricing.discount,
     total: pricing.total,
     lines: pricing.lines,
+    couponCode: coupon ? coupon.code : null,
   };
 }
 
@@ -119,6 +128,7 @@ function serializeOrder(doc) {
     deliveryFee: plain.deliveryFee,
     tax: plain.tax,
     discount: plain.discount,
+    couponCode: plain.couponCode || '',
     total: plain.total,
     status: plain.status,
     statusHistory: (plain.statusHistory || []).map((entry) => ({
@@ -139,7 +149,11 @@ async function nextOrderNumber() {
 }
 
 async function createOrder(user, payload) {
-  const { restaurant, pricing } = await resolveCart(payload.restaurantId, payload.items);
+  const { restaurant, pricing, coupon } = await resolveCart(
+    payload.restaurantId,
+    payload.items,
+    payload.couponCode || null
+  );
 
   const details = [];
   const parsedAddress = deliveryAddressFieldsSchema.safeParse(payload.deliveryAddress);
@@ -178,6 +192,7 @@ async function createOrder(user, payload) {
     deliveryFee: pricing.deliveryFee,
     tax: pricing.tax,
     discount: pricing.discount,
+    couponCode: coupon ? coupon.code : '',
     total: pricing.total,
     status: 'PLACED',
     statusHistory: [{ status: 'PLACED', at: new Date(), by: user._id }],
@@ -294,6 +309,63 @@ async function listAdminOrders({ status, from, to, page, limit }) {
   return { data: docs.map(serializeOrder), page, limit, total };
 }
 
+async function getAdminStats({ from, to }) {
+  const rangeFilter = {};
+  if (from || to) {
+    rangeFilter.createdAt = {};
+    if (from) rangeFilter.createdAt.$gte = from;
+    if (to) rangeFilter.createdAt.$lte = to;
+  }
+  const select = 'status total restaurantId';
+  const [rangeOrders, todayOrders] = await Promise.all([
+    Order.find(rangeFilter).select(select).lean(),
+    Order.find({ createdAt: { $gte: new Date(new Date().setUTCHours(0, 0, 0, 0)) } })
+      .select(select)
+      .lean(),
+  ]);
+
+  const byStatus = { PLACED: 0, CONFIRMED: 0, PREPARING: 0, OUT_FOR_DELIVERY: 0, DELIVERED: 0, CANCELLED: 0 };
+  const deliveredInRange = rangeOrders.filter((o) => o.status === 'DELIVERED');
+  const revenuePaise = deliveredInRange.reduce((sum, o) => sum + o.total, 0);
+  for (const o of rangeOrders) {
+    if (byStatus[o.status] !== undefined) byStatus[o.status] += 1;
+  }
+
+  const byRestaurant = new Map();
+  for (const o of rangeOrders) {
+    const key = String(o.restaurantId);
+    if (!byRestaurant.has(key)) byRestaurant.set(key, { restaurantId: key, orders: 0, revenuePaise: 0 });
+    const entry = byRestaurant.get(key);
+    entry.orders += 1;
+    if (o.status === 'DELIVERED') entry.revenuePaise += o.total;
+  }
+  const top = [...byRestaurant.values()]
+    .sort((a, b) => b.revenuePaise - a.revenuePaise || b.orders - a.orders)
+    .slice(0, 5);
+  const restaurants = top.length
+    ? await Restaurant.find({ _id: { $in: top.map((t) => t.restaurantId) } }).select('name').lean()
+    : [];
+  const nameById = new Map(restaurants.map((r) => [String(r._id), r.name]));
+
+  return {
+    range: {
+      from: from ? from.toISOString() : null,
+      to: to ? to.toISOString() : null,
+    },
+    totals: {
+      orders: rangeOrders.length,
+      revenuePaise,
+      avgOrderValuePaise: deliveredInRange.length ? Math.round(revenuePaise / deliveredInRange.length) : 0,
+    },
+    today: {
+      orders: todayOrders.length,
+      revenuePaise: todayOrders.filter((o) => o.status === 'DELIVERED').reduce((s, o) => s + o.total, 0),
+    },
+    byStatus,
+    topRestaurants: top.map((t) => ({ ...t, name: nameById.get(t.restaurantId) || 'Restaurant' })),
+  };
+}
+
 module.exports = {
   resolveCart,
   buildQuote,
@@ -304,4 +376,5 @@ module.exports = {
   transitionOrder,
   listRestaurantOrders,
   listAdminOrders,
+  getAdminStats,
 };

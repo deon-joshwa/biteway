@@ -7,7 +7,7 @@ const restaurants = [
     cuisine: ['South Indian', 'Seafood'],
     address: 'Hampankatta, Mangaluru',
     image: img('photo-1414235077428-338989a2e8c0'),
-    rating: 4.4,
+    rating: 0,
     reviewCount: 0,
     isOpen: true,
     minOrder: 9900,
@@ -18,7 +18,7 @@ const restaurants = [
     cuisine: ['American'],
     address: 'MG Road, Bengaluru',
     image: img('photo-1517248135467-4c7edcad34c4'),
-    rating: 4.6,
+    rating: 0,
     reviewCount: 0,
     isOpen: true,
     minOrder: 14900,
@@ -29,7 +29,7 @@ const restaurants = [
     cuisine: ['Italian'],
     address: 'Indiranagar, Bengaluru',
     image: img('photo-1552566626-52f8b828add9'),
-    rating: 4.3,
+    rating: 0,
     reviewCount: 0,
     isOpen: true,
     minOrder: 12900,
@@ -40,7 +40,7 @@ const restaurants = [
     cuisine: ['Japanese'],
     address: 'Koramangala, Bengaluru',
     image: img('photo-1555396273-367ea4eb4db5'),
-    rating: 4.7,
+    rating: 0,
     reviewCount: 0,
     isOpen: true,
     minOrder: 19900,
@@ -51,7 +51,7 @@ const restaurants = [
     cuisine: ['North Indian', 'Mughlai'],
     address: 'Frazer Town, Bengaluru',
     image: img('photo-1514933651103-005eec06c04b'),
-    rating: 4.5,
+    rating: 0,
     reviewCount: 0,
     isOpen: false,
     minOrder: 9900,
@@ -110,4 +110,29 @@ const foods = [
   { restaurantName: 'Tandoor Nights', name: 'Gulab Jamun', description: 'Warm gulab jamun with rabri', category: 'Desserts', price: 8900, image: img('photo-1666190092159-3171cf0fbb12'), isVeg: true, isAvailable: true },
 ];
 
-module.exports = { restaurants, foods };
+const coupons = [
+  {
+    code: 'WELCOME10',
+    description: '10% off your order, capped at ₹500',
+    discountType: 'percent',
+    discountValue: 10,
+    maxDiscountPaise: 50000,
+    minimumOrderPaise: 9900,
+    expiresAt: null,
+    isActive: true,
+    restaurantId: null,
+  },
+  {
+    code: 'FLAT50',
+    description: '₹50 off orders of ₹199 or more',
+    discountType: 'flat',
+    discountValue: 5000,
+    maxDiscountPaise: null,
+    minimumOrderPaise: 19900,
+    expiresAt: null,
+    isActive: true,
+    restaurantId: null,
+  },
+];
+
+module.exports = { restaurants, foods, coupons };

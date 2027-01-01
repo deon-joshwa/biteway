@@ -28,6 +28,31 @@ const restaurantSchema = new mongoose.Schema(
         message: 'minOrder must be an integer amount in paise.',
       },
     },
+    etaMinutes: {
+      type: Number,
+      default: 35,
+      min: 5,
+      max: 180,
+      validate: { validator: Number.isInteger, message: 'etaMinutes must be an integer.' },
+    },
+    opensAt: {
+      type: String,
+      default: '',
+      trim: true,
+      validate: {
+        validator: (value) => value === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(value),
+        message: 'opensAt must be HH:MM (24h) or empty.',
+      },
+    },
+    closesAt: {
+      type: String,
+      default: '',
+      trim: true,
+      validate: {
+        validator: (value) => value === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(value),
+        message: 'closesAt must be HH:MM (24h) or empty.',
+      },
+    },
   },
   { timestamps: true }
 );

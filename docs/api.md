@@ -58,7 +58,10 @@ Restaurant:
   "rating": 4.4,
   "reviewCount": 0,
   "isOpen": true,
-  "minOrder": 9900
+  "minOrder": 9900,
+  "etaMinutes": 35,
+  "opensAt": "07:00",
+  "closesAt": "22:30"
 }
 ```
 
@@ -134,6 +137,7 @@ Order:
 | PATCH | `/api/auth/me` | Customer | `{ name?, phone? }` | 200 `{ user }` | implemented |
 | POST | `/api/auth/me/addresses` | Customer | `{ label, line, city, pincode }` | 201 `{ user }` (max 5 addresses) | implemented |
 | DELETE | `/api/auth/me/addresses/:addressId` | Customer | none | 200 `{ user }` | implemented |
+| POST | `/api/auth/change-password` | Customer (any signed-in role) | `{ currentPassword, newPassword }` | 200 `{ user }`; wrong current password → 401 `INVALID_CREDENTIALS`, new password must differ | implemented |
 
 Password rules: minimum 8 characters. Register rejects a duplicate email with 409 `EMAIL_TAKEN`. Login failure returns 401 `INVALID_CREDENTIALS` for both unknown email and wrong password.
 
@@ -160,6 +164,25 @@ Closed restaurants (`isOpen: false`) still appear in lists and menus. The client
 
 Delete is a soft delete: the item is set unavailable and kept so past orders still resolve.
 
+## Reviews
+
+| Method | Endpoint | Access | Request | Response | Status |
+|---|---|---|---|---|---|
+| POST | `/api/reviews` | Customer (own DELIVERED order only, one review per order) | `{ restaurantId, orderId, rating (1-5 integer), comment? }` | 201 `{ review }`; recomputes the restaurant's aggregate `rating`/`reviewCount` | implemented |
+| GET | `/api/restaurants/:id/reviews` | Public | `page`, `limit` | 200 paginated reviews, newest first, with reviewer name | implemented |
+
+## Coupons
+
+Discounts are validated and applied server-side only. A coupon is global unless `restaurantId` is set; `minimumOrderPaise` is checked against the pre-discount subtotal, tax is calculated on the discounted subtotal, and the free-delivery threshold uses the discounted subtotal. Quote/order requests may include `couponCode`; placed orders store `discount` and `couponCode`. Failures: 404 `COUPON_NOT_FOUND`, 409 `COUPON_INACTIVE` / `COUPON_EXPIRED` / `COUPON_NOT_APPLICABLE` / `COUPON_MIN_NOT_MET`.
+
+| Method | Endpoint | Access | Request | Response | Status |
+|---|---|---|---|---|---|
+| POST | `/api/coupons/validate` | Customer | `{ code, restaurantId, items }` | 200 `{ coupon, discount, subtotal, total }` | implemented |
+| POST | `/api/admin/coupons` | Admin | `{ code, description?, discountType ('percent'|'flat'), discountValue, maxDiscountPaise?, minimumOrderPaise?, expiresAt?, isActive?, restaurantId? }` | 201 `{ coupon }` | implemented |
+| GET | `/api/admin/coupons` | Admin | `isActive`, `page`, `limit` | 200 paginated coupons | implemented |
+| PATCH | `/api/admin/coupons/:id` | Admin | Any coupon fields | 200 `{ coupon }` | implemented |
+| DELETE | `/api/admin/coupons/:id` | Admin | none | 200 `{ coupon }` (deleted snapshot) | implemented |
+
 ## Admin users
 
 Account management for staff/admin logins (admin only; public registration always creates customers). Staff accounts are linked to exactly one restaurant.
@@ -169,6 +192,16 @@ Account management for staff/admin logins (admin only; public registration alway
 | POST | `/api/admin/users` | Admin | `{ name, email, password, phone, role? ('restaurant_staff' default, or 'admin'), restaurantId (required for staff) }` | 201 `{ user }` | implemented |
 | GET | `/api/admin/users` | Admin | `role`, `page`, `limit` | 200 paginated staff/admin users (customers excluded unless `role` filtering later changes this) | implemented |
 | DELETE | `/api/admin/users/:id` | Admin | none | 200 `{ user }` (deleted account snapshot; cannot delete your own account or a customer via this endpoint) | implemented |
+
+## Admin stats & image uploads
+
+| Method | Endpoint | Access | Request | Response | Status |
+|---|---|---|---|---|---|
+| GET | `/api/admin/stats` | Admin | `from`, `to` (optional ISO dates; default all time) | 200 `{ range, totals { orders, revenuePaise, avgOrderValuePaise }, today { orders, revenuePaise }, byStatus, topRestaurants[] }` — revenue counts DELIVERED orders only, `today` is the current UTC day | implemented |
+| POST | `/api/uploads/images` | Admin, Staff | multipart `image` (JPEG/PNG/WebP, max 2MB) | 201 `{ image: { id, url, contentType, size } }`, stored in GridFS | implemented |
+| GET | `/api/uploads/:id` | Public | none | 200 image bytes with its content type; 404 `NOT_FOUND` if missing | implemented |
+
+Restaurant/food `image` fields accept either an `https:` URL or an `/api/uploads/<id>` path returned above. `etaMinutes` (5–180) and `opensAt`/`closesAt` (`HH:MM` 24h) are display fields on restaurants; the manual `isOpen` flag remains the ordering authority.
 
 ## Orders
 

@@ -24,4 +24,9 @@ const adminUsersQuerySchema = z.object({
   limit: limitSchema,
 });
 
-module.exports = { createUserSchema, adminUsersQuerySchema };
+const statsQuerySchema = z.object({
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+});
+
+module.exports = { createUserSchema, adminUsersQuerySchema, statsQuerySchema };

@@ -41,10 +41,16 @@ const addressParamSchema = z.object({
   addressId: z.string().regex(/^[a-fA-F0-9]{24}$/, 'Invalid id format'),
 });
 
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(72),
+  newPassword: z.string().min(8).max(72),
+});
+
 module.exports = {
   registerSchema,
   loginSchema,
   updateMeSchema,
+  changePasswordSchema,
   addressSchema,
   addressParamSchema,
 };

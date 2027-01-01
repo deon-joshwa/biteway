@@ -32,6 +32,31 @@ describe('calculatePricing', () => {
     expect(calculatePricing([line(31, 1)]).tax).toBe(2); // 1.55 -> 2
   });
 
+  it('applies a percent coupon before tax and delivery-fee threshold', () => {
+    const coupon = { discountType: 'percent', discountValue: 10, maxDiscountPaise: null };
+    const result = calculatePricing([line(6000, 2)], undefined, coupon);
+    expect(result.discount).toBe(1200);
+    expect(result.deliveryFee).toBe(4000);
+    expect(result.tax).toBe(540); // 5% of discounted 10800
+    expect(result.total).toBe(15340);
+  });
+
+  it('caps a percent coupon at maxDiscountPaise', () => {
+    const coupon = { discountType: 'percent', discountValue: 50, maxDiscountPaise: 3000 };
+    const result = calculatePricing([line(10000, 1)], undefined, coupon);
+    expect(result.discount).toBe(3000);
+    expect(result.tax).toBe(350);
+    expect(result.total).toBe(11350);
+  });
+
+  it('never discounts more than the subtotal (flat coupon)', () => {
+    const coupon = { discountType: 'flat', discountValue: 5000, maxDiscountPaise: null };
+    const result = calculatePricing([line(3000, 1)], undefined, coupon);
+    expect(result.discount).toBe(3000);
+    expect(result.tax).toBe(0);
+    expect(result.total).toBe(4000); // delivery fee only
+  });
+
   it('honours config overrides instead of hard-coded values', () => {
     const money = {
       deliveryFeePaise: 5000,

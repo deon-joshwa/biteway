@@ -49,6 +49,15 @@ async function updateMe(req, res, next) {
   }
 }
 
+async function changePassword(req, res, next) {
+  try {
+    const user = await authService.changePassword(req.user._id, req.body);
+    return res.json({ user: authService.serializeUser(user) });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 async function addAddress(req, res, next) {
   try {
     const user = await authService.addAddress(req.user._id, req.body);
@@ -67,4 +76,4 @@ async function deleteAddress(req, res, next) {
   }
 }
 
-module.exports = { register, login, logout, me, updateMe, addAddress, deleteAddress };
+module.exports = { register, login, logout, me, updateMe, changePassword, addAddress, deleteAddress };

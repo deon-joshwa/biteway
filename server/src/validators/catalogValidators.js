@@ -32,20 +32,32 @@ const listFoodsQuerySchema = z.object({
   limit: limitSchema,
 });
 
+const imageUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (value) => value.startsWith('https://') || /^\/api\/uploads\/[a-fA-F0-9]{24}$/.test(value),
+    { message: 'image must be an https URL or an uploaded image path' }
+  );
+
+const timeOfDaySchema = z
+  .string()
+  .trim()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'must be HH:MM (24h)');
+
 const createRestaurantSchema = z.object({
   name: z.string().trim().min(1).max(100),
   description: z.string().trim().min(1).max(500),
   cuisine: z.array(z.string().trim().min(1)).min(1),
   address: z.string().trim().min(1).max(200),
-  image: z
-    .string()
-    .trim()
-    .url()
-    .refine((value) => value.startsWith('https://'), { message: 'image must be an https URL' }),
+  image: imageUrlSchema,
   rating: z.number().min(0).max(5).optional(),
   reviewCount: z.number().int().min(0).optional(),
   isOpen: z.boolean().optional(),
   minOrder: z.number().int().min(0).optional(),
+  etaMinutes: z.number().int().min(5).max(180).optional(),
+  opensAt: timeOfDaySchema.optional(),
+  closesAt: timeOfDaySchema.optional(),
 });
 
 const updateRestaurantSchema = createRestaurantSchema
@@ -60,11 +72,7 @@ const createFoodSchema = z.object({
   description: z.string().trim().min(1).max(500),
   category: z.string().trim().min(1).max(50),
   price: z.number().int().min(0),
-  image: z
-    .string()
-    .trim()
-    .url()
-    .refine((value) => value.startsWith('https://'), { message: 'image must be an https URL' }),
+  image: imageUrlSchema,
   isVeg: z.boolean(),
   isAvailable: z.boolean().optional(),
 });

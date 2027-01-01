@@ -6,6 +6,7 @@ const {
   registerSchema,
   loginSchema,
   updateMeSchema,
+  changePasswordSchema,
   addressSchema,
   addressParamSchema,
 } = require('../validators/authValidators');
@@ -18,6 +19,7 @@ router.post('/login', validate(loginSchema), loginRateLimiter, authController.lo
 router.post('/logout', auth, authController.logout);
 router.get('/me', auth, authController.me);
 router.patch('/me', auth, validate(updateMeSchema), authController.updateMe);
+router.post('/change-password', auth, loginRateLimiter, validate(changePasswordSchema), authController.changePassword);
 router.post('/me/addresses', auth, validate(addressSchema), authController.addAddress);
 router.delete(
   '/me/addresses/:addressId',
