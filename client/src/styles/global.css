@@ -322,7 +322,9 @@ img { display: block; max-width: 100%; }
 
 /* Equalize select/input heights */
 .field select, .field input[type="search"], .field input[type="number"] {
+  height: 44px;
   min-height: 44px;
+  box-sizing: border-box;
 }
 
 /* Restaurant closed badge - prevent wrapping on mobile */
