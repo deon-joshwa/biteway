@@ -242,3 +242,14 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: nothing.
 - Blocked by: nothing. Email password reset remains deferred pending a provider decision.
 - Next step: done for the Medium Priority polish scope.
+
+### 2027-01-01 | BACKEND | branch: shared/drawer-fix
+- PR: https://github.com/deon-joshwa/biteway/pull/21 (merged, squash `bfdfa39`, after CI checks (server) + checks (client) passed)
+- Done: Mobile drawer fixes merged and deployed:
+  1. **Logo not dimmed**: Moved `.menu-backdrop` outside `<header>`; header (z-index: 40) now paints above backdrop (z-index: 39).
+  2. **Scroll lock**: `document.documentElement.style.overflow = 'hidden'` + `body.menu-open` CSS class forces `overflow: hidden; height: 100%; position: fixed; width: 100%` on body and html; backdrop blocks wheel/touch events.
+- Verification: server lint clean + 134/134 tests; client lint clean + 38/38 tests; client build clean; real Playwright e2e checkout passes; temporary Playwright spec verified at 375px: logo opacity 1, header z-index 40 > backdrop 39, body/html overflow hidden, `menu-open` class present, scroll position 0 when attempting to scroll.
+- Render go-live verified 2027-01-01 at https://biteway.onrender.com: `/api/health` 200 `{"ok":true}`, homepage 200 serving new bundle hash `index-BBbA8HvA.js` (matches local dist).
+- In progress: nothing.
+- Blocked by: nothing. Email password reset remains deferred pending a provider decision.
+- Next step: done for the drawer fix scope.
