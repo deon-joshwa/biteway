@@ -289,6 +289,40 @@ img { display: block; max-width: 100%; }
 @media (min-width: 720px) { .filters-two { grid-template-columns: repeat(2, 1fr); } }
 .filters .field { margin-bottom: 0; }
 
+/* Search filters header & mobile collapse */
+.filters-header {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.filters-header h2 { margin: 0; font-size: 18px; }
+.filters-toggle {
+  display: inline-flex; align-items: center; min-height: 44px;
+  padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--white); font-family: inherit; font-weight: 700; cursor: pointer; color: var(--ink);
+}
+@media (max-width: 719px) {
+  .filters-header { display: flex; }
+  .filters { display: none; border: none; padding: 0; background: transparent; margin-bottom: 12px; }
+  .filters.open { display: grid; }
+}
+
+/* Desktop grid balancing: 6 fields -> 4 columns, make Dish span 2, Clear spans 1 at end */
+@media (min-width: 720px) {
+  .filters { grid-template-columns: repeat(4, 1fr); }
+  .field-dish { grid-column: span 2; }
+  .field-clear { grid-column: 4; }
+}
+
+/* Equalize select/input heights */
+.field select, .field input[type="search"], .field input[type="number"] {
+  min-height: 44px;
+}
+
+/* Restaurant closed badge - prevent wrapping on mobile */
+.badge.closed { white-space: nowrap; }
+
 .state-box {
   text-align: center;
   padding: 44px 20px;
@@ -340,6 +374,12 @@ img { display: block; max-width: 100%; }
   box-shadow: var(--shadow);
 }
 @media (min-width: 720px) { .sticky-cart-bar { display: none; } }
+
+/* Ensure elements scroll above the sticky cart bar */
+@media (max-width: 719px) {
+  html { scroll-padding-bottom: 90px; }
+  .field-error { scroll-margin-bottom: 90px; }
+}
 
 /* Order timeline */
 .timeline { list-style: none; margin: 16px 0; padding: 0; }

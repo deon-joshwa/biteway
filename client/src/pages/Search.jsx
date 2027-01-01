@@ -24,6 +24,7 @@ export default function Search() {
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,13 +103,32 @@ export default function Search() {
     setSearchParams(next, { replace: true });
   };
 
+  const hasActiveFilters = q || category || veg || minPriceRupees || maxPriceRupees;
+
   return (
     <main className="page">
       <h1>Search food</h1>
       <p className="muted">Dishes from every restaurant. Filters combine: category, veg, and price in rupees.</p>
 
-      <div className="filters" aria-label="Search filters">
-        <div className="field">
+      <div className="filters-header">
+        <h2>Filters</h2>
+        <button
+          type="button"
+          className="filters-toggle"
+          aria-expanded={filtersOpen}
+          aria-controls="filters-panel"
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          {filtersOpen ? 'Hide filters' : 'Show filters'}
+        </button>
+      </div>
+      <div
+        id="filters-panel"
+        className={`filters${filtersOpen ? ' open' : ''}`}
+        aria-label="Search filters"
+        role="region"
+      >
+        <div className="field field-dish">
           <label htmlFor="search-q">Dish</label>
           <input
             id="search-q"
@@ -137,19 +157,6 @@ export default function Search() {
           </select>
         </div>
         <div className="field">
-          <label htmlFor="search-max">Max price (₹)</label>
-          <input
-            id="search-max"
-            type="number"
-            min="0"
-            step="1"
-            inputMode="numeric"
-            value={maxPriceRupees}
-            placeholder="Any"
-            onChange={(e) => update({ maxPrice: e.target.value })}
-          />
-        </div>
-        <div className="field">
           <label htmlFor="search-min">Min price (₹)</label>
           <input
             id="search-min"
@@ -162,11 +169,26 @@ export default function Search() {
             onChange={(e) => update({ minPrice: e.target.value })}
           />
         </div>
-        <div className="field" style={{ display: 'flex', alignItems: 'flex-end' }}>
-          <button type="button" className="button secondary" onClick={() => setSearchParams({}, { replace: true })}>
-            Clear filters
-          </button>
+        <div className="field">
+          <label htmlFor="search-max">Max price (₹)</label>
+          <input
+            id="search-max"
+            type="number"
+            min="0"
+            step="1"
+            inputMode="numeric"
+            value={maxPriceRupees}
+            placeholder="Any"
+            onChange={(e) => update({ maxPrice: e.target.value })}
+          />
         </div>
+        {hasActiveFilters && (
+          <div className="field field-clear" style={{ display: 'flex', alignItems: 'flex-end' }}>
+            <button type="button" className="button secondary" onClick={() => setSearchParams({}, { replace: true })}>
+              Clear filters
+            </button>
+          </div>
+        )}
       </div>
 
       {(status === 'loading' || restaurantStatus === 'loading') && <Loading label="Searching dishes…" />}

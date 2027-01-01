@@ -80,6 +80,21 @@ export function CartProvider({ children }) {
 
   const clearCart = useCallback(() => setItems([]), []);
 
+  const clearCartAndAdd = useCallback((food) => {
+    setItems([
+      {
+        foodId: food.id,
+        name: food.name,
+        price: food.price,
+        image: food.image,
+        isVeg: food.isVeg,
+        restaurantId: food.restaurantId,
+        restaurantName: food.restaurantName || null,
+        quantity: 1,
+      },
+    ]);
+  }, []);
+
   const value = useMemo(() => {
     const count = items.reduce((sum, i) => sum + i.quantity, 0);
     const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
@@ -94,9 +109,10 @@ export function CartProvider({ children }) {
       decrement,
       removeItem,
       clearCart,
+      clearCartAndAdd,
       quantityOf: (foodId) => items.find((i) => i.foodId === foodId)?.quantity,
     };
-  }, [items, addItem, increment, decrement, removeItem, clearCart]);
+  }, [items, addItem, increment, decrement, removeItem, clearCart, clearCartAndAdd]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
