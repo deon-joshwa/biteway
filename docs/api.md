@@ -167,6 +167,18 @@ Delete is a soft delete: the item is set unavailable and kept so past orders sti
 | POST | `/api/reviews` | Customer (own DELIVERED order only, one review per order) | `{ restaurantId, orderId, rating (1-5 integer), comment? }` | 201 `{ review }`; recomputes the restaurant's aggregate `rating`/`reviewCount` | implemented |
 | GET | `/api/restaurants/:id/reviews` | Public | `page`, `limit` | 200 paginated reviews, newest first, with reviewer name | implemented |
 
+## Coupons
+
+Discounts are validated and applied server-side only. A coupon is global unless `restaurantId` is set; `minimumOrderPaise` is checked against the pre-discount subtotal, tax is calculated on the discounted subtotal, and the free-delivery threshold uses the discounted subtotal. Quote/order requests may include `couponCode`; placed orders store `discount` and `couponCode`. Failures: 404 `COUPON_NOT_FOUND`, 409 `COUPON_INACTIVE` / `COUPON_EXPIRED` / `COUPON_NOT_APPLICABLE` / `COUPON_MIN_NOT_MET`.
+
+| Method | Endpoint | Access | Request | Response | Status |
+|---|---|---|---|---|---|
+| POST | `/api/coupons/validate` | Customer | `{ code, restaurantId, items }` | 200 `{ coupon, discount, subtotal, total }` | implemented |
+| POST | `/api/admin/coupons` | Admin | `{ code, description?, discountType ('percent'|'flat'), discountValue, maxDiscountPaise?, minimumOrderPaise?, expiresAt?, isActive?, restaurantId? }` | 201 `{ coupon }` | implemented |
+| GET | `/api/admin/coupons` | Admin | `isActive`, `page`, `limit` | 200 paginated coupons | implemented |
+| PATCH | `/api/admin/coupons/:id` | Admin | Any coupon fields | 200 `{ coupon }` | implemented |
+| DELETE | `/api/admin/coupons/:id` | Admin | none | 200 `{ coupon }` (deleted snapshot) | implemented |
+
 ## Admin users
 
 Account management for staff/admin logins (admin only; public registration always creates customers). Staff accounts are linked to exactly one restaurant.

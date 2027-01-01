@@ -3,12 +3,14 @@ const { connectDb, disconnectDb } = require('../config/db');
 const Restaurant = require('../models/Restaurant');
 const Food = require('../models/Food');
 const Order = require('../models/Order');
-const { restaurants, foods } = require('./seed-data');
+const Coupon = require('../models/Coupon');
+const { restaurants, foods, coupons } = require('./seed-data');
 
 async function seed() {
   await connectDb();
 
   await Order.deleteMany({});
+  await Coupon.deleteMany({});
   await Food.deleteMany({});
   await Restaurant.deleteMany({});
 
@@ -25,7 +27,8 @@ async function seed() {
   }
 
   const insertedFoods = await Food.insertMany(foodDocs);
-  console.log(`Seeded ${insertedRestaurants.length} restaurants and ${insertedFoods.length} foods.`);
+  const insertedCoupons = await Coupon.insertMany(coupons);
+  console.log(`Seeded ${insertedRestaurants.length} restaurants, ${insertedFoods.length} foods and ${insertedCoupons.length} coupons.`);
 }
 
 if (require.main === module) {

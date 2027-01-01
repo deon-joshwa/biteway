@@ -110,4 +110,29 @@ const foods = [
   { restaurantName: 'Tandoor Nights', name: 'Gulab Jamun', description: 'Warm gulab jamun with rabri', category: 'Desserts', price: 8900, image: img('photo-1666190092159-3171cf0fbb12'), isVeg: true, isAvailable: true },
 ];
 
-module.exports = { restaurants, foods };
+const coupons = [
+  {
+    code: 'WELCOME10',
+    description: '10% off your order, capped at ₹500',
+    discountType: 'percent',
+    discountValue: 10,
+    maxDiscountPaise: 50000,
+    minimumOrderPaise: 9900,
+    expiresAt: null,
+    isActive: true,
+    restaurantId: null,
+  },
+  {
+    code: 'FLAT50',
+    description: '₹50 off orders of ₹199 or more',
+    discountType: 'flat',
+    discountValue: 5000,
+    maxDiscountPaise: null,
+    minimumOrderPaise: 19900,
+    expiresAt: null,
+    isActive: true,
+    restaurantId: null,
+  },
+];
+
+module.exports = { restaurants, foods, coupons };

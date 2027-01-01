@@ -12,6 +12,7 @@ const cartItemSchema = z.object({
 const quoteSchema = z.object({
   restaurantId: objectIdString,
   items: z.array(cartItemSchema),
+  couponCode: z.string().trim().transform((v) => v.toUpperCase()).optional(),
 });
 
 const createOrderSchema = z.object({
@@ -21,6 +22,7 @@ const createOrderSchema = z.object({
   contactPhone: z.string().optional(),
   instructions: z.string().max(500).optional(),
   expectedTotal: z.number().optional(),
+  couponCode: z.string().trim().transform((v) => v.toUpperCase()).optional(),
 });
 
 const deliveryAddressFieldsSchema = z.object({
@@ -68,6 +70,7 @@ const statusTransitionSchema = z.object({
 });
 
 module.exports = {
+  cartItemSchema,
   quoteSchema,
   createOrderSchema,
   deliveryAddressFieldsSchema,

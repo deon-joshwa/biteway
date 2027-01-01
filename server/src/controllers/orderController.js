@@ -2,7 +2,7 @@ const orderService = require('../services/orderService');
 
 async function quote(req, res, next) {
   try {
-    const result = await orderService.buildQuote(req.body.restaurantId, req.body.items);
+    const result = await orderService.buildQuote(req.body.restaurantId, req.body.items, req.body.couponCode || null);
     return res.json(result);
   } catch (err) {
     return next(err);
