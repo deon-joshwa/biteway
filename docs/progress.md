@@ -139,3 +139,10 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: Batch 2 PR for review/merge, then Phase-2 backend core (reviews, coupons, ETA/hours, password change, GridFS uploads, analytics).
 - Blocked by: nothing.
 - Next step: open this PR, merge after CI (owner instruction: do not wait for B approval in this run), then start the Phase-2 backend branch.
+
+### 2026-12-31 | BACKEND | branch: shared/admin-ux
+- PR: pending (opened immediately after the frontend commit at the end of this session)
+- Done: Batch 3 admin/mobile UX in two commits — backend: `restaurantId` filter on GET /api/foods (+ test, contract row updated); frontend: Admin sub-navigation chips, foods search + restaurant filter + pagination, users/orders pagination with totals, responsive stacked admin tables (data-label cells, actions on-screen at 375px), hamburger drawer header (single-row bar + Menu toggle, closes on navigation), SmartImage thumbnail sizing (w=300 for menu rows), and lazy-loaded authenticated routes (build output now splits Admin/Checkout/Orders/OrderDetail/Profile chunks; main bundle drops). Client lint clean, 35 tests pass, build succeeds; live admin screenshots at 375px (drawer open, stacked food cards) and 1280px inspected via a temporary e2e-DB spec (deleted after capture).
+- In progress: Batch 3 PR for FRONTEND review (frontend code authored by BACKEND at owner request, same pattern as PR #6/#7/#14).
+- Blocked by: nothing. Email password reset remains deferred pending a provider decision (see Phase-2 backend decision).
+- Next step: open this PR, merge after CI (owner instruction: do not wait for B approval in this run), then final verification on main (full loops + e2e) and all-tasks confirmation.

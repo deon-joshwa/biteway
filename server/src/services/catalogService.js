@@ -81,8 +81,9 @@ async function listMenu(restaurantId, { category, veg, maxPrice }) {
   return docs.map(serializeFood);
 }
 
-async function listFoods({ q, category, veg, minPrice, maxPrice, page, limit }) {
+async function listFoods({ restaurantId, q, category, veg, minPrice, maxPrice, page, limit }) {
   const filter = {};
+  if (restaurantId) filter.restaurantId = restaurantId;
   if (q) {
     const pattern = new RegExp(escapeRegExp(q), 'i');
     filter.$or = [{ name: pattern }, { description: pattern }];

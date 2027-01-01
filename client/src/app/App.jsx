@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext.jsx';
 import { CartProvider } from '../context/CartContext.jsx';
@@ -11,12 +11,16 @@ import RestaurantDetail from '../pages/RestaurantDetail.jsx';
 import Search from '../pages/Search.jsx';
 import Login from '../pages/Login.jsx';
 import Register from '../pages/Register.jsx';
-import Profile from '../pages/Profile.jsx';
 import Cart from '../pages/Cart.jsx';
-import Checkout from '../pages/Checkout.jsx';
-import Orders from '../pages/Orders.jsx';
-import OrderDetail from '../pages/OrderDetail.jsx';
-import Admin from '../pages/Admin.jsx';
+import { Loading } from '../components/common/States.jsx';
+
+// Authenticated/management routes load on demand so anonymous shoppers
+// don't download that code in the initial bundle.
+const Profile = lazy(() => import('../pages/Profile.jsx'));
+const Checkout = lazy(() => import('../pages/Checkout.jsx'));
+const Orders = lazy(() => import('../pages/Orders.jsx'));
+const OrderDetail = lazy(() => import('../pages/OrderDetail.jsx'));
+const Admin = lazy(() => import('../pages/Admin.jsx'));
 
 function PageNotFound() {
   return (
@@ -72,6 +76,13 @@ export default function App() {
         </a>
         <Header />
       <div id="main">
+      <Suspense
+        fallback={
+          <main className="page">
+            <Loading label="Loading page…" />
+          </main>
+        }
+      >
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/restaurants" element={<Restaurants />} />
@@ -122,6 +133,7 @@ export default function App() {
         />
         <Route path="*" element={<PageNotFound />} />
       </Routes>
+      </Suspense>
       </div>
         <StickyCartBar />
         <footer className="site-footer">BiteWay — cash on delivery. Tax and delivery are calculated at checkout.</footer>

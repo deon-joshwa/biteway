@@ -67,6 +67,14 @@ export default function Admin() {
   const [managedUsers, setManagedUsers] = useState([]);
   const [uForm, setUForm] = useState(EMPTY_USER);
   const [stats, setStats] = useState(null);
+  const [foodsPage, setFoodsPage] = useState(1);
+  const [foodsTotal, setFoodsTotal] = useState(0);
+  const [foodsQuery, setFoodsQuery] = useState('');
+  const [foodsRestaurantId, setFoodsRestaurantId] = useState('');
+  const [usersPage, setUsersPage] = useState(1);
+  const [usersTotal, setUsersTotal] = useState(0);
+  const [ordersPage, setOrdersPage] = useState(1);
+  const [ordersTotal, setOrdersTotal] = useState(0);
   const [staffNotice, setStaffNotice] = useState(null);
 
   const populateRestaurant = useCallback((r) => {
@@ -110,22 +118,22 @@ export default function Admin() {
     if (!user || (!isAdmin && !isStaff)) return;
     setLoading(true);
     try {
-      const [resList, foodRes, orderRes] = await Promise.all([
+      const [resList, orderRes] = await Promise.all([
         restaurantApi.listRestaurants({ limit: 50 }),
-        isAdmin ? foodApi.searchFoods({ limit: 50 }) : restaurantApi.getMenu(user.restaurantId),
         isAdmin
-          ? orderApi.adminList({ status: statusFilter, limit: 50 })
-          : orderApi.listForRestaurant(user.restaurantId, { status: statusFilter, limit: 50 }),
+          ? orderApi.adminList({ status: statusFilter, page: ordersPage, limit: 50 })
+          : orderApi.listForRestaurant(user.restaurantId, { status: statusFilter, page: ordersPage, limit: 50 }),
       ]);
       const rList = resList.data || [];
       setRestaurants(rList);
-      setFoods(foodRes.data || []);
       setOrders(orderRes.data || []);
+      setOrdersTotal(orderRes.total || 0);
       setError('');
       if (isAdmin) {
         try {
-          const usersRes = await adminApi.listUsers({ limit: 50 });
+          const usersRes = await adminApi.listUsers({ limit: 50, page: usersPage });
           setManagedUsers(usersRes.data || []);
+          setUsersTotal(usersRes.total || 0);
         } catch {
           setManagedUsers([]);
         }
@@ -151,7 +159,28 @@ export default function Admin() {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, isAdmin, isStaff, statusFilter]);
+  }, [user, isAdmin, isStaff, statusFilter, usersPage, ordersPage]);
+
+  const loadFoods = useCallback(async () => {
+    if (!user || (!isAdmin && !isStaff)) return;
+    try {
+      const res = await foodApi.searchFoods({
+        restaurantId: isStaff ? user.restaurantId : foodsRestaurantId || undefined,
+        q: foodsQuery || undefined,
+        page: foodsPage,
+        limit: 50,
+      });
+      setFoods(res.data || []);
+      setFoodsTotal(res.total || 0);
+    } catch {
+      setFoods([]);
+      setFoodsTotal(0);
+    }
+  }, [user, isAdmin, isStaff, foodsPage, foodsQuery, foodsRestaurantId]);
+
+  useEffect(() => {
+    loadFoods();
+  }, [loadFoods]);
 
   useEffect(() => {
     load();
@@ -181,6 +210,7 @@ export default function Admin() {
       await fn();
       setMessage(successMessage);
       await load();
+      await loadFoods();
     } catch (e) {
       setError(toApiError(e).message);
     } finally {
@@ -290,6 +320,27 @@ export default function Admin() {
           ? 'Manage every restaurant and food, and move any order through its states.'
           : 'You manage only your own restaurant, its food, and its orders.'}
       </p>
+      <nav className="admin-subnav" aria-label="Admin sections">
+        {isAdmin && stats ? (
+          <a className="chip" href="#admin-stats-heading">
+            Overview
+          </a>
+        ) : null}
+        <a className="chip" href="#admin-restaurant-heading">
+          Restaurant
+        </a>
+        <a className="chip" href="#admin-food-heading">
+          Foods
+        </a>
+        {isAdmin ? (
+          <a className="chip" href="#admin-users-heading">
+            Staff accounts
+          </a>
+        ) : null}
+        <a className="chip" href="#admin-orders-heading">
+          Orders
+        </a>
+      </nav>
       {message ? (
         <p role="status" style={{ color: 'var(--leaf-dark)', fontWeight: 600 }}>
           {message}
@@ -351,9 +402,9 @@ export default function Admin() {
                       <tbody>
                         {stats.topRestaurants.map((t) => (
                           <tr key={t.restaurantId}>
-                            <td>{t.name}</td>
-                            <td>{t.orders}</td>
-                            <td className="money">{formatPaise(t.revenuePaise)}</td>
+                            <td data-label="Restaurant">{t.name}</td>
+                            <td data-label="Orders">{t.orders}</td>
+                            <td data-label="Revenue" className="money">{formatPaise(t.revenuePaise)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -548,7 +599,45 @@ export default function Admin() {
               ) : null}
             </form>
 
-            <div className="table-wrap" style={{ marginTop: 20 }}>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 20, alignItems: 'end' }}>
+              <div className="field" style={{ marginBottom: 0, flex: '1 1 220px' }}>
+                <label htmlFor="foods-search">Search foods</label>
+                <input
+                  id="foods-search"
+                  value={foodsQuery}
+                  onChange={(e) => {
+                    setFoodsQuery(e.target.value);
+                    setFoodsPage(1);
+                  }}
+                  placeholder="Name or description"
+                />
+              </div>
+              {isAdmin ? (
+                <div className="field" style={{ marginBottom: 0, flex: '1 1 200px' }}>
+                  <label htmlFor="foods-restaurant-filter">Filter foods by restaurant</label>
+                  <select
+                    id="foods-restaurant-filter"
+                    value={foodsRestaurantId}
+                    onChange={(e) => {
+                      setFoodsRestaurantId(e.target.value);
+                      setFoodsPage(1);
+                    }}
+                  >
+                    <option value="">All restaurants</option>
+                    {restaurants.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <p className="muted" style={{ marginBottom: 0 }}>
+                  {restaurants.find((r) => r.id === user.restaurantId)?.name || ''}
+                </p>
+              )}
+            </div>
+            <div className="table-wrap" style={{ marginTop: 12 }}>
               <table>
                 <thead>
                   <tr>
@@ -562,14 +651,14 @@ export default function Admin() {
                 <tbody>
                   {foods.map((f) => (
                     <tr key={f.id}>
-                      <td>
+                      <td data-label="Food">
                         <strong>{f.name}</strong>
                         {isAdmin ? <span className="card-meta" style={{ display: 'block' }}>{restaurants.find((r) => r.id === f.restaurantId)?.name || ''}</span> : null}
                       </td>
-                      <td className="money">{formatPaise(f.price)}</td>
-                      <td>{f.isVeg ? 'Veg' : 'Non-veg'}</td>
-                      <td>{f.isAvailable ? 'Yes' : 'No'}</td>
-                      <td>
+                      <td data-label="Price" className="money">{formatPaise(f.price)}</td>
+                      <td data-label="Type">{f.isVeg ? 'Veg' : 'Non-veg'}</td>
+                      <td data-label="Available">{f.isAvailable ? 'Yes' : 'No'}</td>
+                      <td data-label="Actions">
                         <button type="button" className="button secondary small" aria-label={`Edit ${f.name}`} onClick={() => populateFood(f)}>
                           Edit
                         </button>{' '}
@@ -587,6 +676,28 @@ export default function Admin() {
                   ))}
                 </tbody>
               </table>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
+                <button
+                  type="button"
+                  className="button secondary small"
+                  disabled={busy || foodsPage <= 1}
+                  onClick={() => setFoodsPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </button>
+                <span>
+                  Page {foodsPage} of {Math.max(1, Math.ceil(foodsTotal / 50))}
+                </span>
+                <button
+                  type="button"
+                  className="button secondary small"
+                  disabled={busy || foodsPage * 50 >= foodsTotal}
+                  onClick={() => setFoodsPage((p) => p + 1)}
+                >
+                  Next
+                </button>
+                <span className="muted">Showing {foods.length} of {foodsTotal} foods</span>
+              </div>
               {foods.length === 0 ? <p className="muted">No food items yet. Add the first one above.</p> : null}
             </div>
           </section>
@@ -677,11 +788,11 @@ export default function Admin() {
                   <tbody>
                     {managedUsers.map((u) => (
                       <tr key={u.id}>
-                        <td>{u.name}</td>
-                        <td>{u.email}</td>
-                        <td>{u.role === 'admin' ? 'Admin' : 'Restaurant staff'}</td>
-                        <td>{u.restaurantId ? restaurants.find((r) => r.id === u.restaurantId)?.name || '' : '—'}</td>
-                        <td>
+                        <td data-label="Name">{u.name}</td>
+                        <td data-label="Email">{u.email}</td>
+                        <td data-label="Role">{u.role === 'admin' ? 'Admin' : 'Restaurant staff'}</td>
+                        <td data-label="Restaurant">{u.restaurantId ? restaurants.find((r) => r.id === u.restaurantId)?.name || '' : '—'}</td>
+                        <td data-label="Actions">
                           <button
                             type="button"
                             className="button danger small"
@@ -696,6 +807,28 @@ export default function Admin() {
                     ))}
                   </tbody>
                 </table>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
+                  <button
+                    type="button"
+                    className="button secondary small"
+                    disabled={busy || usersPage <= 1}
+                    onClick={() => setUsersPage((p) => Math.max(1, p - 1))}
+                  >
+                    Previous
+                  </button>
+                  <span>
+                    Page {usersPage} of {Math.max(1, Math.ceil(usersTotal / 50))}
+                  </span>
+                  <button
+                    type="button"
+                    className="button secondary small"
+                    disabled={busy || usersPage * 50 >= usersTotal}
+                    onClick={() => setUsersPage((p) => p + 1)}
+                  >
+                    Next
+                  </button>
+                  <span className="muted">Showing {managedUsers.length} of {usersTotal} accounts</span>
+                </div>
                 {managedUsers.length === 0 ? <p className="muted">No staff or admin accounts yet besides yours.</p> : null}
               </div>
             </section>
@@ -707,7 +840,14 @@ export default function Admin() {
             </h2>
             <div className="field" style={{ maxWidth: 260 }}>
               <label htmlFor="orders-status-filter">Status filter</label>
-              <select id="orders-status-filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <select
+                id="orders-status-filter"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setOrdersPage(1);
+                }}
+              >
                 <option value="">All statuses</option>
                 {['PLACED', 'CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'].map((s) => (
                   <option key={s} value={s}>
@@ -729,15 +869,15 @@ export default function Admin() {
                 <tbody>
                   {orders.map((o) => (
                     <tr key={o.id}>
-                      <td>
+                      <td data-label="Order">
                         <strong>{o.orderNumber}</strong>
                         <span className="card-meta" style={{ display: 'block' }}>
                           {new Date(o.createdAt).toLocaleString('en-IN')}
                         </span>
                       </td>
-                      <td>{(o.items || []).map((i) => `${i.name} × ${i.quantity}`).join(', ')}</td>
-                      <td className="money">{formatPaise(o.total)}</td>
-                      <td>
+                      <td data-label="Items">{(o.items || []).map((i) => `${i.name} × ${i.quantity}`).join(', ')}</td>
+                      <td data-label="Total" className="money">{formatPaise(o.total)}</td>
+                      <td data-label="Status">
                         <label className="muted" htmlFor={`status-${o.id}`} style={{ display: 'block', fontSize: 13 }}>
                           Move to
                         </label>
@@ -766,6 +906,28 @@ export default function Admin() {
                   ))}
                 </tbody>
               </table>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
+                <button
+                  type="button"
+                  className="button secondary small"
+                  disabled={busy || ordersPage <= 1}
+                  onClick={() => setOrdersPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </button>
+                <span>
+                  Page {ordersPage} of {Math.max(1, Math.ceil(ordersTotal / 50))}
+                </span>
+                <button
+                  type="button"
+                  className="button secondary small"
+                  disabled={busy || ordersPage * 50 >= ordersTotal}
+                  onClick={() => setOrdersPage((p) => p + 1)}
+                >
+                  Next
+                </button>
+                <span className="muted">Showing {orders.length} of {ordersTotal} orders</span>
+              </div>
               {orders.length === 0 ? <p className="muted">No orders {statusFilter ? `with status ${prettyStatus(statusFilter)}` : 'yet'}.</p> : null}
             </div>
             <p className="muted" style={{ marginTop: 10 }}>

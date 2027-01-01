@@ -449,6 +449,7 @@ async function fakeFetch(url, options = {}) {
   // Foods
   if (path === '/api/foods' && method === 'GET') {
     let items = fakeState.foods;
+    if (sp.get('restaurantId')) items = items.filter((f) => f.restaurantId === sp.get('restaurantId'));
     if (sp.get('q')) {
       const q = sp.get('q').toLowerCase();
       items = items.filter((f) => `${f.name} ${f.description}`.toLowerCase().includes(q));

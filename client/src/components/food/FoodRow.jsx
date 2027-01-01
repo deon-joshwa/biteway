@@ -75,7 +75,7 @@ export default function FoodRow({ food, restaurantName, restaurantClosed = false
           </p>
         ) : null}
       </div>
-      <SmartImage src={food.image} alt={food.name} />
+      <SmartImage src={food.image} alt={food.name} size="thumb" />
     </article>
   );
 }

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
@@ -44,7 +44,7 @@ describe('Admin (F08, real API)', () => {
   it('lets an admin create a staff account for a restaurant from the board', async () => {
     renderAdmin('admin@example.com');
 
-    expect(await screen.findByText('Staff accounts')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Staff accounts' })).toBeInTheDocument();
     // Existing staff account from the fixtures is listed.
     expect(screen.getByText('staff@example.com')).toBeInTheDocument();
 
@@ -65,7 +65,7 @@ describe('Admin (F08, real API)', () => {
 
   it('shows the backend field error inside the Staff section when validation fails', async () => {
     renderAdmin('admin@example.com');
-    expect(await screen.findByText('Staff accounts')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Staff accounts' })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Short Pw' } });
     fireEvent.change(screen.getByLabelText('Staff email'), { target: { value: 'shortpw@example.com' } });
@@ -77,16 +77,29 @@ describe('Admin (F08, real API)', () => {
     expect(screen.queryByText('shortpw@example.com')).toBeNull();
   });
 
+  it('filters the foods table by search text and restaurant', async () => {
+    renderAdmin('admin@example.com');
+    expect(await screen.findByText('Neer Dosa')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Search foods'), { target: { value: 'biryani' } });
+    await waitFor(() => expect(screen.queryByText('Neer Dosa')).toBeNull());
+    expect(screen.getByText('Chicken Dum Biryani')).toBeInTheDocument();
+
+    const coastal = RESTAURANTS.find((r) => r.name.includes('Coastal'));
+    fireEvent.change(screen.getByLabelText('Filter foods by restaurant'), { target: { value: coastal.id } });
+    await waitFor(() => expect(screen.queryByText('Chicken Dum Biryani')).toBeNull());
+  });
+
   it('shows the analytics overview cards for an admin', async () => {
     renderAdmin('admin@example.com');
-    expect(await screen.findByText('Overview')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
     expect(screen.getByText("Today's orders")).toBeInTheDocument();
     expect(screen.getByText("Today's revenue")).toBeInTheDocument();
   });
 
   it('uploads a food image and fills the food image URL from the response', async () => {
     const { container } = renderAdmin('admin@example.com');
-    expect(await screen.findByText('Staff accounts')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Staff accounts' })).toBeInTheDocument();
 
     const file = new File(['x'], 'dish.png', { type: 'image/png' });
     fireEvent.change(screen.getByLabelText('Upload food image'), { target: { files: [file] } });
