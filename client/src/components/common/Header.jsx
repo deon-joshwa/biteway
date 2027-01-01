@@ -19,12 +19,15 @@ export default function Header() {
 
   // While the mobile drawer is open: Escape closes it (focus returns to the
   // Menu button) and body scroll is locked so the page behind doesn't drift.
+  // Also preserve scroll position: save scrollY, set body top, restore on close.
   useEffect(() => {
     if (!menuOpen) return undefined;
     const previousOverflow = document.body.style.overflow;
     const previousHtmlOverflow = document.documentElement.style.overflow;
+    const scrollY = window.scrollY;
     document.body.style.overflow = 'hidden';
     document.documentElement.style.overflow = 'hidden';
+    document.body.style.top = `-${scrollY}px`;
     document.body.classList.add('menu-open');
     function onKeyDown(event) {
       if (event.key === 'Escape') {
@@ -36,7 +39,9 @@ export default function Header() {
     return () => {
       document.body.style.overflow = previousOverflow;
       document.documentElement.style.overflow = previousHtmlOverflow;
+      document.body.style.top = '';
       document.body.classList.remove('menu-open');
+      window.scrollTo(0, scrollY);
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [menuOpen]);
