@@ -341,8 +341,6 @@ export default function Admin() {
     }
   }
 
-  const allowedRestaurants = isAdmin ? restaurants : restaurants.filter((r) => r.id === user.restaurantId);
-
   return (
     <main className="page">
       <h1>{isAdmin ? 'Admin' : 'Restaurant staff'} board</h1>
@@ -732,7 +730,7 @@ export default function Admin() {
               {foods.length === 0 ? (
                 <p className="muted">
                   {foodsQuery || foodsRestaurantId
-                    ? 'No foods match your filters.'
+                    ? 'No foods match your search/filters.'
                     : 'No food items yet. Add the first one above.'}
                 </p>
               ) : null}
@@ -967,9 +965,6 @@ export default function Admin() {
               </div>
               {orders.length === 0 ? <p className="muted">No orders {statusFilter ? `with status ${prettyStatus(statusFilter)}` : 'yet'}.</p> : null}
             </div>
-            <p className="muted" style={{ marginTop: 10 }}>
-              Allowed restaurant scopes: {allowedRestaurants.map((r) => r.name).join(', ') || 'none'}.
-            </p>
           </section>
         </>
       ) : null}

@@ -1,6 +1,6 @@
 const express = require('express');
 const { validate } = require('../middleware/validate');
-const { auth } = require('../middleware/auth');
+const { auth, optionalAuth } = require('../middleware/auth');
 const { loginRateLimiter } = require('../middleware/rateLimit');
 const {
   registerSchema,
@@ -17,7 +17,7 @@ const router = express.Router();
 router.post('/register', validate(registerSchema), authController.register);
 router.post('/login', validate(loginSchema), loginRateLimiter, authController.login);
 router.post('/logout', auth, authController.logout);
-router.get('/me', auth, authController.me);
+router.get('/me', optionalAuth, authController.me);
 router.patch('/me', auth, validate(updateMeSchema), authController.updateMe);
 router.post('/change-password', auth, loginRateLimiter, validate(changePasswordSchema), authController.changePassword);
 router.post('/me/addresses', auth, validate(addressSchema), authController.addAddress);

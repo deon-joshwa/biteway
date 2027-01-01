@@ -211,3 +211,18 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: nothing.
 - Blocked by: nothing.
 - Next step: done for the mobile polish scope.
+
+### 2027-01-01 | BACKEND | branch: shared/medium-polish
+- PR: pending (opened after this commit; owner-confirmed no-wait merge after CI)
+- Done: Medium Priority UX/Admin/Error polish:
+  1. **Cross-restaurant cart UX**: Added top banner (`CrossRestaurantBanner`) showing existing restaurant name + "Clear cart" button; FoodRow now shows single "Replace & add" button instead of two buttons, eliminating per-card duplication.
+  2. **Admin empty-search copy**: Changed message to "No foods match your search/filters." when filter/query active.
+  3. **Admin aria-current**: Already implemented via scroll-spy IntersectionObserver on sub-nav links (verified working).
+  4. **Admin pagination stacking**: `.pagination-bar` now stacks cleanly at 375px (buttons, page label, showing-count each on own line).
+  5. **Removed debug string**: Removed "Allowed restaurant scopes: ..." line from Admin Orders section.
+  6. **Silence GET /api/auth/me 401**: Added `optionalAuth` middleware; `/api/auth/me` now returns 200 `{ user: null }` when unauthenticated instead of 401; updated tests accordingly.
+  7. **Equalize select/input heights**: Already enforced via `.field select, .field input { min-height: 44px }`.
+- Verification: server lint clean + 134/134 tests; client lint clean + 38/38 tests; client build clean; real Playwright e2e checkout passes; temporary Playwright spec verified: cross-restaurant banner + "Replace & add" button, admin empty search message, pagination stacking at 375px, `/api/auth/me` returns 200 `user: null` when unauthenticated. Dev servers verified (`/api/health` ok, web 200).
+- In progress: PR for FRONTEND review (code authored by BACKEND per owner instruction); Render re-verification after merge.
+- Blocked by: nothing. Email password reset remains deferred pending a provider decision.
+- Next step: merge after CI, verify Render serves new build, then done.

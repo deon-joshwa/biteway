@@ -141,16 +141,16 @@ describe('POST /api/auth/login', () => {
 });
 
 describe('GET/PATCH /api/auth/me and logout', () => {
-  it('requires authentication for /me', async () => {
+  it('returns 200 with user: null when unauthenticated', async () => {
     const res = await request(app).get('/api/auth/me');
-    expect(res.status).toBe(401);
-    expect(res.body.error.code).toBe('UNAUTHENTICATED');
+    expect(res.status).toBe(200);
+    expect(res.body.user).toBeNull();
   });
 
-  it('rejects a garbage cookie token', async () => {
+  it('returns 200 with user: null for garbage cookie token', async () => {
     const res = await request(app).get('/api/auth/me').set('Cookie', 'token=not-a-jwt');
-    expect(res.status).toBe(401);
-    expect(res.body.error.code).toBe('UNAUTHENTICATED');
+    expect(res.status).toBe(200);
+    expect(res.body.user).toBeNull();
   });
 
   it('updates name and phone via PATCH /me', async () => {
@@ -167,20 +167,22 @@ describe('GET/PATCH /api/auth/me and logout', () => {
     expect(bad.body.error.code).toBe('VALIDATION_ERROR');
   });
 
-  it('logout returns 204, clears the cookie, and /me then fails', async () => {
+  it('logout returns 204, clears the cookie, and /me then returns user: null', async () => {
     const agent = request.agent(app);
     const registered = await agent.post('/api/auth/register').send(uniqueUser('logout'));
     expect(registered.status).toBe(201);
 
     const meBefore = await agent.get('/api/auth/me');
     expect(meBefore.status).toBe(200);
+    expect(meBefore.body.user).not.toBeNull();
 
     const logout = await agent.post('/api/auth/logout');
     expect(logout.status).toBe(204);
     expect(logout.headers['set-cookie'].join('; ')).toContain('token=');
 
     const meAfter = await agent.get('/api/auth/me');
-    expect(meAfter.status).toBe(401);
+    expect(meAfter.status).toBe(200);
+    expect(meAfter.body.user).toBeNull();
   });
 });
 

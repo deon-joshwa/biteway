@@ -12,10 +12,7 @@ export default function FoodRow({ food, restaurantName, restaurantClosed = false
   const [error, setError] = useState('');
   const quantity = cart.quantityOf(food.id);
   const unavailable = !food.isAvailable;
-  const existingRestaurantId = cart.restaurantId;
-  // existingRestaurantName available for future use (e.g., in error message)
-  const _existingRestaurantName = cart.restaurantName;
-  const isCrossRestaurant = existingRestaurantId && food.restaurantId && existingRestaurantId !== food.restaurantId;
+  const isCrossRestaurant = cart.hasCrossRestaurantConflict(food);
 
   function add() {
     setError('');
@@ -26,7 +23,7 @@ export default function FoodRow({ food, restaurantName, restaurantClosed = false
     }
   }
 
-  function clearAndAdd() {
+  function replaceAndAdd() {
     setError('');
     cart.clearCartAndAdd({ ...food, restaurantName: restaurantName || food.restaurantName || null });
   }
@@ -66,22 +63,13 @@ export default function FoodRow({ food, restaurantName, restaurantClosed = false
               </button>
             </span>
           ) : isCrossRestaurant ? (
-            <>
-              <button
-                type="button"
-                className="button small"
-                onClick={clearAndAdd}
-              >
-                Clear cart & add
-              </button>
-              <button
-                type="button"
-                className="button secondary small"
-                onClick={() => { cart.clearCart(); setError('Cart cleared. Add items from this restaurant.'); }}
-              >
-                Clear cart
-              </button>
-            </>
+            <button
+              type="button"
+              className="button small"
+              onClick={replaceAndAdd}
+            >
+              Replace & add
+            </button>
           ) : (
             <button
               type="button"

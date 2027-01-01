@@ -26,4 +26,28 @@ async function auth(req, res, next) {
   }
 }
 
-module.exports = { auth };
+async function optionalAuth(req, res, next) {
+  try {
+    const token = req.cookies ? req.cookies[env.cookieName] : null;
+    if (!token) {
+      req.user = null;
+      return next();
+    }
+    let payload;
+    try {
+      payload = jwt.verify(token, env.jwtSecret);
+    } catch {
+      req.user = null;
+      return next();
+    }
+    const user = await User.findById(payload.sub);
+    req.user = user || null;
+    return next();
+  } catch {
+    // Never throw on optional auth - just continue with null user
+    req.user = null;
+    return next();
+  }
+}
+
+module.exports = { auth, optionalAuth };

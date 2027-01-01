@@ -98,6 +98,11 @@ img { display: block; max-width: 100%; }
 .menu-backdrop { display: none; }
 .pagination-bar { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
 .pagination-bar .page-label { white-space: nowrap; }
+@media (max-width: 480px) {
+  .pagination-bar { flex-direction: column; align-items: stretch; }
+  .pagination-bar .page-label { order: -1; text-align: center; }
+  .pagination-bar .pagination-showing { order: 99; text-align: center; }
+}
 [id^="admin-"] { scroll-margin-top: 84px; }
 .cart-link { position: relative; }
 .cart-badge {
@@ -406,6 +411,26 @@ td select { min-height: 44px; border-radius: var(--radius-sm); border: 1px solid
 
 /* Auth pages */
 .auth-wrap { max-width: 440px; margin: 0 auto; }
+
+/* Cross-restaurant cart banner */
+.cross-restaurant-banner {
+  background: var(--saffron);
+  color: var(--ink);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.cross-restaurant-content {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cross-restaurant-icon { font-size: 16px; line-height: 1; }
+.cross-restaurant-text { flex: 1; min-width: 200px; font-weight: 600; font-size: 14px; }
+.cross-restaurant-text strong { font-weight: 700; }
+
 .site-footer {
   border-top: 1px solid var(--line);
   padding: 20px 16px 90px;
