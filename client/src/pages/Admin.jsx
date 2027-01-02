@@ -1290,12 +1290,7 @@ const populateUser = useCallback((u) => {
                 onClose={() => { setCouponModalOpen(false); setEditingCouponId(null); setCForm({ code: '', description: '', discountType: 'percent', discountValue: '', maxDiscountPaise: '', minimumOrderPaise: '', expiresAt: '', restaurantId: '', isActive: true }); }}
                 title={editingCouponId ? 'Edit coupon' : 'Create coupon'}
               >
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  submitCoupon();
-                }}
-              >
+              <form onSubmit={submitCoupon}>
                 {couponNotice ? (
                   <p role={couponNotice.kind === 'error' ? 'alert' : 'status'} className={couponNotice.kind === 'error' ? 'field-error' : undefined} style={{ marginBottom: 12 }}>
                     {couponNotice.text}
