@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import FoodRow from '../components/food/FoodRow.jsx';
+import SmartImage from '../components/common/SmartImage.jsx';
 import { EmptyState, ErrorState, Loading } from '../components/common/States.jsx';
 import { getMenu, getRestaurant } from '../services/restaurantApi.js';
 import * as reviewApi from '../services/reviewApi.js';
@@ -147,28 +148,41 @@ export default function RestaurantDetail() {
       <p>
         <Link to="/restaurants">← All restaurants</Link>
       </p>
-      <h1>{restaurant.name}</h1>
-      <p className="muted">
-        {restaurant.cuisine.join(', ')} — {restaurant.address}.{' '}
-        {restaurant.reviewCount > 0 ? (
-          <>
-            ★ {Number(restaurant.rating).toFixed(1)} ({restaurant.reviewCount}{' '}
-            {restaurant.reviewCount === 1 ? 'review' : 'reviews'})
-          </>
-        ) : (
-          'No reviews yet'
-        )}
-        , Minimum order <span className="price">{formatPaise(restaurant.minOrder)}</span>
-        {restaurant.etaMinutes ? `, ~${restaurant.etaMinutes} min` : ''}
-        {restaurant.opensAt && restaurant.closesAt ? `, Open ${restaurant.opensAt} – ${restaurant.closesAt}` : ''}
-      </p>
-      <p>
-        {restaurant.isOpen ? (
-          <span className="badge open">Open now</span>
-        ) : (
-          <span className="badge closed">Closed — browse the menu, ordering is disabled</span>
-        )}
-      </p>
+      <div className="detail-hero">
+        <SmartImage src={restaurant.image} alt={restaurant.name} loading="eager" />
+        <div className="detail-hero-body">
+          <h1 style={{ marginBottom: 4 }}>{restaurant.name}</h1>
+          <p className="muted" style={{ marginBottom: 8 }}>
+            {restaurant.cuisine.join(', ')} — {restaurant.address}
+          </p>
+          <div className="micro-pill-row" style={{ marginTop: 0, marginBottom: 10 }}>
+            {restaurant.reviewCount > 0 ? (
+              <span className="micro-pill money">
+                ★ {Number(restaurant.rating).toFixed(1)} ({restaurant.reviewCount}{' '}
+                {restaurant.reviewCount === 1 ? 'review' : 'reviews'})
+              </span>
+            ) : (
+              <span className="micro-pill">No reviews yet</span>
+            )}
+            <span className="micro-pill">
+              Min <span className="money">{formatPaise(restaurant.minOrder)}</span>
+            </span>
+            {restaurant.etaMinutes ? <span className="micro-pill">~{restaurant.etaMinutes} min</span> : null}
+            {restaurant.opensAt && restaurant.closesAt ? (
+              <span className="micro-pill">
+                Open {restaurant.opensAt} – {restaurant.closesAt}
+              </span>
+            ) : null}
+          </div>
+          <p style={{ marginBottom: 0 }}>
+            {restaurant.isOpen ? (
+              <span className="badge open">Open now</span>
+            ) : (
+              <span className="badge closed">Closed — browse the menu, ordering is disabled</span>
+            )}
+          </p>
+        </div>
+      </div>
 
       <div className="filters filters-two" aria-label="Menu filters">
         <div className="field">
@@ -203,7 +217,7 @@ export default function RestaurantDetail() {
       ) : (
         <div className="food-list">
           {foods.map((f, index) => (
-            <FoodRow key={f.id} food={f} restaurantName={restaurant.name} orderingDisabled={!restaurant.isOpen} loading={index < 3 ? 'eager' : 'lazy'} />
+            <FoodRow key={f.id} food={f} restaurantName={restaurant.name} showRestaurant={false} orderingDisabled={!restaurant.isOpen} loading={index < 3 ? 'eager' : 'lazy'} />
           ))}
         </div>
       )}

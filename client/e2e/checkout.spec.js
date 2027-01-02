@@ -16,7 +16,8 @@ test('register, browse, add to cart, checkout, confirmation, history', async ({ 
   await page.goto('/register');
   await page.getByLabel('Full name').fill('E2E Tester');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('password123');
+  // exact: the password show/hide toggle's aria-label also contains "password"
+  await page.getByLabel('Password', { exact: true }).fill('password123');
   await page.getByLabel('Phone').fill('9876543210');
   await page.getByRole('button', { name: 'Create account' }).click();
 

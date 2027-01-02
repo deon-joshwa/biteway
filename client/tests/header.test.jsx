@@ -56,18 +56,24 @@ describe('Header role-gated nav', () => {
     const toggle = await screen.findByRole('button', { name: 'Menu' });
 
     fireEvent.click(toggle);
-    expect(document.body.style.overflow).toBe('hidden');
+    // Scroll lock is class-based (html.menu-open / body.menu-open overflow:hidden)
+    // so the page never jumps to y=0 — the old inline-style check is replaced.
+    expect(document.body.classList.contains('menu-open')).toBe(true);
+    expect(document.documentElement.classList.contains('menu-open')).toBe(true);
+    // Backdrop renders outside <header> (sibling), header paints above it.
+    expect(container.querySelector('header .menu-backdrop')).toBeNull();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(document.body.style.overflow).toBe('');
+    expect(document.body.classList.contains('menu-open')).toBe(false);
+    expect(document.documentElement.classList.contains('menu-open')).toBe(false);
     expect(container.querySelector('.header-navs').classList.contains('open')).toBe(false);
     expect(document.activeElement).toBe(toggle);
 
     fireEvent.click(toggle);
-    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.body.classList.contains('menu-open')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Close menu' }));
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(document.body.style.overflow).toBe('');
+    expect(document.body.classList.contains('menu-open')).toBe(false);
   });
 
   it('hides Orders and Cart from admins (customer-only ordering routes)', async () => {

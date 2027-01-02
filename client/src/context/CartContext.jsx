@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-const CartContext = createContext(null);
+export const CartContext = createContext(null);
 const STORAGE_KEY = 'biteway_cart_v1';
 
 function loadInitialCart() {

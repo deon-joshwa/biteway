@@ -379,7 +379,7 @@ export default function Checkout() {
           </section>
         </div>
 
-        <aside className="panel" aria-label="Bill">
+        <aside className="panel summary-sticky" aria-label="Bill">
           <h2 style={{ fontSize: 22 }}>Bill</h2>
           {cart.items.map((i) => (
             <div className="summary-row" key={i.foodId}>

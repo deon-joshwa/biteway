@@ -12,6 +12,7 @@ export default function Login() {
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -35,7 +36,7 @@ export default function Login() {
 
   return (
     <main className="page">
-      <div className="auth-wrap">
+      <div className="auth-wrap auth-card">
         <h1>Log in</h1>
         <p className="muted">Welcome back. Your orders and saved addresses live here.</p>
         <form onSubmit={onSubmit} noValidate>
@@ -58,15 +59,26 @@ export default function Login() {
           </div>
           <div className="field">
             <label htmlFor="login-password">Password</label>
-            <input
-              id="login-password"
-              type="password"
-              autoComplete="current-password"
-              value={form.password}
-              aria-describedby={errors.password ? 'login-password-error' : undefined}
-              aria-invalid={Boolean(errors.password)}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-            />
+            <div className="password-field-wrap">
+              <input
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={form.password}
+                aria-describedby={errors.password ? 'login-password-error' : undefined}
+                aria-invalid={Boolean(errors.password)}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((v) => !v)}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
             {errors.password ? (
               <p className="field-error" id="login-password-error">
                 {errors.password}

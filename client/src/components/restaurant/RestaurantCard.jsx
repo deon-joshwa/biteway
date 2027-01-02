@@ -8,15 +8,24 @@ export default function RestaurantCard({ restaurant }) {
       <SmartImage src={restaurant.image} alt={restaurant.name} />
       <div className="restaurant-card-body">
         <h3>{restaurant.name}</h3>
-        <p className="card-meta">
+        <p className="card-meta clamp-2">
           {restaurant.cuisine.join(', ')} — {restaurant.address}
         </p>
-        <p className="card-meta">
-          ★ {Number(restaurant.rating).toFixed(1)}
-          {restaurant.reviewCount > 0 ? ` (${restaurant.reviewCount} reviews)` : ''}, Minimum{' '}
-          <span className="price">{formatPaise(restaurant.minOrder)}</span>
-        </p>
-        <p style={{ marginTop: 8 }}>
+        <div className="micro-pill-row" aria-label="Restaurant details">
+          {restaurant.reviewCount > 0 ? (
+            <span className="micro-pill">
+              ★ <span className="money">{Number(restaurant.rating).toFixed(1)}</span>
+              <span className="muted">({restaurant.reviewCount})</span>
+            </span>
+          ) : (
+            <span className="micro-pill">No reviews yet</span>
+          )}
+          <span className="micro-pill">
+            Min <span className="money">{formatPaise(restaurant.minOrder)}</span>
+          </span>
+          {restaurant.etaMinutes ? <span className="micro-pill">~{restaurant.etaMinutes} min</span> : null}
+        </div>
+        <p className="restaurant-card-status" style={{ marginBottom: 0 }}>
           {restaurant.isOpen ? (
             <span className="badge open">Open now</span>
           ) : (
