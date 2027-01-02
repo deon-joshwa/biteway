@@ -3,6 +3,7 @@ import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext.jsx';
 import { CartProvider } from '../context/CartContext.jsx';
 import Header from '../components/common/Header.jsx';
+import AdminHeader from '../components/common/AdminHeader.jsx';
 import StickyCartBar from '../components/cart/StickyCartBar.jsx';
 import CrossRestaurantBanner from '../components/cart/CrossRestaurantBanner.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
@@ -69,13 +70,15 @@ export default function App() {
     document.title = titleForPath(location.pathname);
   }, [location.pathname]);
 
+  const isAdminRoute = location.pathname.startsWith('/admin');
+
   return (
     <AuthProvider>
       <CartProvider>
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <Header />
+        {isAdminRoute ? <AdminHeader /> : <Header />}
       <div id="main">
       <Suspense
         fallback={
@@ -133,13 +136,28 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        {['overview', 'restaurants', 'foods', 'staff', 'orders'].map((tab) => (
+          <Route
+            key={tab}
+            path={`/admin/${tab}`}
+            element={
+              <ProtectedRoute>
+                <Admin />
+              </ProtectedRoute>
+            }
+          />
+        ))}
         <Route path="*" element={<PageNotFound />} />
       </Routes>
       </CrossRestaurantBanner>
       </Suspense>
       </div>
-        <StickyCartBar />
-        <footer className="site-footer">BiteWay — cash on delivery. Tax and delivery are calculated at checkout.</footer>
+        {!isAdminRoute ? <StickyCartBar /> : null}
+        {isAdminRoute ? (
+          <footer className="site-footer admin-footer">BiteWay Admin</footer>
+        ) : (
+          <footer className="site-footer">BiteWay — cash on delivery. Tax and delivery are calculated at checkout.</footer>
+        )}
       </CartProvider>
     </AuthProvider>
   );

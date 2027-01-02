@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import Modal from '../components/common/Modal.jsx';
 import { ErrorState, Loading } from '../components/common/States.jsx';
 import * as restaurantApi from '../services/restaurantApi.js';
 import * as foodApi from '../services/foodApi.js';
@@ -45,8 +47,16 @@ const EMPTY_FOOD = {
 
 export default function Admin() {
   const { user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const isAdmin = user?.role === 'admin';
   const isStaff = user?.role === 'restaurant_staff';
+  const tabSegment = location.pathname.split('/')[2] || '';
+  const activeTab = ['overview', 'restaurants', 'foods', 'staff', 'orders'].includes(tabSegment)
+    ? tabSegment
+    : isAdmin
+      ? 'overview'
+      : 'restaurants';
 
   const [restaurants, setRestaurants] = useState([]);
   const [foods, setFoods] = useState([]);
@@ -67,7 +77,11 @@ export default function Admin() {
   const [managedUsers, setManagedUsers] = useState([]);
   const [uForm, setUForm] = useState(EMPTY_USER);
   const [stats, setStats] = useState(null);
-  const [activeSection, setActiveSection] = useState(null);
+  const [restaurantModalOpen, setRestaurantModalOpen] = useState(false);
+  const [foodModalOpen, setFoodModalOpen] = useState(false);
+  const [staffModalOpen, setStaffModalOpen] = useState(false);
+  const [orderRestaurantId, setOrderRestaurantId] = useState('');
+  const [orderQuery, setOrderQuery] = useState('');
   const [foodsPage, setFoodsPage] = useState(1);
   const [foodsTotal, setFoodsTotal] = useState(0);
   const [foodsQuery, setFoodsQuery] = useState('');
@@ -122,7 +136,13 @@ export default function Admin() {
       const [resList, orderRes] = await Promise.all([
         restaurantApi.listRestaurants({ limit: 50 }),
         isAdmin
-          ? orderApi.adminList({ status: statusFilter, page: ordersPage, limit: 50 })
+          ? orderApi.adminList({
+              status: statusFilter,
+              restaurantId: orderRestaurantId || undefined,
+              q: orderQuery || undefined,
+              page: ordersPage,
+              limit: 50,
+            })
           : orderApi.listForRestaurant(user.restaurantId, { status: statusFilter, page: ordersPage, limit: 50 }),
       ]);
       const rList = resList.data || [];
@@ -160,7 +180,7 @@ export default function Admin() {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, isAdmin, isStaff, statusFilter, usersPage, ordersPage]);
+  }, [user, isAdmin, isStaff, statusFilter, usersPage, ordersPage, orderRestaurantId, orderQuery]);
 
   const loadFoods = useCallback(async () => {
     if (!user || (!isAdmin && !isStaff)) return;
@@ -187,35 +207,24 @@ export default function Admin() {
     load();
   }, [load]);
 
-  // Scroll-spy for the sub-navigation: mark the section nearest the top of
-  // the viewport with aria-current (clicks set it immediately, below).
+  // Keep the URL in sync with the visible tab: bare /admin (or a tab the
+  // role cannot see) redirects to the role's default sub-route.
   useEffect(() => {
-    if (loading || typeof IntersectionObserver === 'undefined') return undefined;
-    const ids = [
-      ...(isAdmin && stats ? ['admin-stats-heading'] : []),
-      'admin-restaurant-heading',
-      'admin-food-heading',
-      ...(isAdmin ? ['admin-users-heading'] : []),
-      'admin-orders-heading',
-    ];
-    const headings = ids.map((id) => document.getElementById(id)).filter(Boolean);
-    if (headings.length === 0) return undefined;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActiveSection(entry.target.id);
-        }
-      },
-      { rootMargin: '-72px 0px -55% 0px', threshold: 0 },
-    );
-    headings.forEach((h) => observer.observe(h));
-    return () => observer.disconnect();
-  }, [loading, isAdmin, stats]);
+    if (!user || (!isAdmin && !isStaff)) return;
+    const allowed = isAdmin
+      ? ['overview', 'restaurants', 'foods', 'staff', 'orders']
+      : ['restaurants', 'foods', 'orders'];
+    if (!allowed.includes(tabSegment)) {
+      navigate(`/admin/${isAdmin ? 'overview' : 'restaurants'}`, { replace: true });
+    }
+  }, [user, isAdmin, isStaff, tabSegment, navigate]);
 
-  const subnavLinkProps = (id) => ({
-    'aria-current': activeSection === id ? 'true' : undefined,
-    onClick: () => setActiveSection(id),
-  });
+  // Close any open modal when switching tabs (sections unmount).
+  useEffect(() => {
+    setRestaurantModalOpen(false);
+    setFoodModalOpen(false);
+    setStaffModalOpen(false);
+  }, [location.pathname]);
 
   if (!user) return null;
   if (!isAdmin && !isStaff) {
@@ -240,6 +249,9 @@ export default function Admin() {
     try {
       await fn();
       setMessage(successMessage);
+      setRestaurantModalOpen(false);
+      setFoodModalOpen(false);
+      setStaffModalOpen(false);
       await load();
       await loadFoods();
     } catch (e) {
@@ -297,6 +309,7 @@ export default function Admin() {
       await adminApi.createUser(userBody());
       setUForm((prev) => ({ ...EMPTY_USER, role: prev.role }));
       setStaffNotice({ kind: 'success', text: 'Staff account created.' });
+      setStaffModalOpen(false);
       await load();
     } catch (err) {
       setStaffNotice({ kind: 'error', text: apiErrorText(err) });
@@ -317,6 +330,23 @@ export default function Admin() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function toggleFoodAvailability(f) {
+    return withBusy(
+      () =>
+        foodApi.update(f.id, {
+          restaurantId: f.restaurantId,
+          name: f.name,
+          description: f.description || '',
+          category: f.category || '',
+          price: f.price,
+          image: f.image || '',
+          isVeg: Boolean(f.isVeg),
+          isAvailable: !f.isAvailable,
+        }),
+      `${f.name} marked ${f.isAvailable ? 'unavailable' : 'available'}.`,
+    );
   }
 
   async function handleImageUpload(kind, e) {
@@ -349,27 +379,29 @@ export default function Admin() {
           ? 'Manage every restaurant and food, and move any order through its states.'
           : 'You manage only your own restaurant, its food, and its orders.'}
       </p>
-      <nav className="admin-subnav" aria-label="Admin sections">
-        {isAdmin && stats ? (
-          <a className="chip" href="#admin-stats-heading" {...subnavLinkProps('admin-stats-heading')}>
-            Overview
-          </a>
-        ) : null}
-        <a className="chip" href="#admin-restaurant-heading" {...subnavLinkProps('admin-restaurant-heading')}>
-          Restaurant
-        </a>
-        <a className="chip" href="#admin-food-heading" {...subnavLinkProps('admin-food-heading')}>
-          Foods
-        </a>
-        {isAdmin ? (
-          <a className="chip" href="#admin-users-heading" {...subnavLinkProps('admin-users-heading')}>
-            Staff accounts
-          </a>
-        ) : null}
-        <a className="chip" href="#admin-orders-heading" {...subnavLinkProps('admin-orders-heading')}>
-          Orders
-        </a>
-      </nav>
+      <div className="admin-shell">
+        <nav className="admin-tabs" aria-label="Admin sections">
+          {isAdmin ? (
+            <NavLink className={({ isActive }) => `admin-tab${isActive ? ' active' : ''}`} to="/admin/overview">
+              Overview
+            </NavLink>
+          ) : null}
+          <NavLink className={({ isActive }) => `admin-tab${isActive ? ' active' : ''}`} to="/admin/restaurants">
+            Restaurants
+          </NavLink>
+          <NavLink className={({ isActive }) => `admin-tab${isActive ? ' active' : ''}`} to="/admin/foods">
+            Foods
+          </NavLink>
+          {isAdmin ? (
+            <NavLink className={({ isActive }) => `admin-tab${isActive ? ' active' : ''}`} to="/admin/staff">
+              Staff
+            </NavLink>
+          ) : null}
+          <NavLink className={({ isActive }) => `admin-tab${isActive ? ' active' : ''}`} to="/admin/orders">
+            Orders
+          </NavLink>
+        </nav>
+        <div className="admin-main">
       {message ? (
         <p role="status" style={{ color: 'var(--leaf-dark)', fontWeight: 600 }}>
           {message}
@@ -384,12 +416,12 @@ export default function Admin() {
 
       {!loading ? (
         <>
-          {isAdmin && stats ? (
+          {activeTab === 'overview' && isAdmin && stats ? (
             <section className="panel" aria-labelledby="admin-stats-heading">
               <h2 id="admin-stats-heading" style={{ fontSize: 22 }}>
                 Overview
               </h2>
-              <p className="muted">All-time totals; revenue counts delivered orders only. “Today” is the current UTC day.</p>
+              <p className="muted">All-time totals; revenue counts delivered orders only. “Today” is the current day in India (IST).</p>
               <div className="stats-grid">
                 <div className="stat-card">
                   <p className="stat-label">Today&apos;s orders</p>
@@ -412,19 +444,40 @@ export default function Admin() {
                   <p className="stat-value money">{formatPaise(stats.totals?.avgOrderValuePaise || 0)}</p>
                 </div>
                 <div className="stat-card">
-                  <p className="stat-label">Placed now</p>
-                  <p className="stat-value">{stats.byStatus?.PLACED ?? 0}</p>
+                  <p className="stat-label">Active orders</p>
+                  <p className="stat-value">
+                    {(stats.byStatus?.PLACED ?? 0) +
+                      (stats.byStatus?.CONFIRMED ?? 0) +
+                      (stats.byStatus?.PREPARING ?? 0) +
+                      (stats.byStatus?.OUT_FOR_DELIVERY ?? 0)}
+                  </p>
+                </div>
+                <div className="stat-card">
+                  <p className="stat-label">Restaurants</p>
+                  <p className="stat-value">{restaurants.length}</p>
+                </div>
+                <div className="stat-card">
+                  <p className="stat-label">Menu items</p>
+                  <p className="stat-value">{foodsTotal}</p>
+                </div>
+                <div className="stat-card">
+                  <p className="stat-label">Cancelled</p>
+                  <p className="stat-value">{stats.byStatus?.CANCELLED ?? 0}</p>
                 </div>
               </div>
               {stats.topRestaurants?.length ? (
                 <>
                   <h3 style={{ marginTop: 16 }}>Top restaurants by revenue</h3>
+                  <p className="muted" style={{ marginTop: -4 }}>
+                    Total orders includes every status; revenue counts delivered orders only.
+                  </p>
                   <div className="table-wrap">
                     <table>
                       <thead>
                         <tr>
                           <th>Restaurant</th>
-                          <th>Orders</th>
+                          <th>Total orders</th>
+                          <th>Delivered</th>
                           <th>Revenue</th>
                         </tr>
                       </thead>
@@ -432,7 +485,8 @@ export default function Admin() {
                         {stats.topRestaurants.map((t) => (
                           <tr key={t.restaurantId}>
                             <td data-label="Restaurant">{t.name}</td>
-                            <td data-label="Orders">{t.orders}</td>
+                            <td data-label="Total orders">{t.orders}</td>
+                            <td data-label="Delivered">{t.deliveredOrders ?? 0}</td>
                             <td data-label="Revenue" className="money">{formatPaise(t.revenuePaise)}</td>
                           </tr>
                         ))}
@@ -444,10 +498,70 @@ export default function Admin() {
             </section>
           ) : null}
 
+          {activeTab === 'restaurants' ? (
           <section className="panel" aria-labelledby="admin-restaurant-heading">
-            <h2 id="admin-restaurant-heading" style={{ fontSize: 22 }}>
-              {restaurantMode === 'new' ? 'New restaurant' : 'Edit restaurant'}
-            </h2>
+            <div className="admin-section-head">
+              <h2 id="admin-restaurant-heading" style={{ fontSize: 22 }}>
+                Restaurants
+              </h2>
+              {isAdmin ? (
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => {
+                    setRestaurantMode('new');
+                    setRForm(EMPTY_RESTAURANT);
+                    setRestaurantModalOpen(true);
+                  }}
+                >
+                  + New restaurant
+                </button>
+              ) : null}
+            </div>
+            <div className="admin-list" style={{ marginTop: 14 }}>
+              {(isAdmin ? restaurants : restaurants.filter((r) => r.id === user.restaurantId)).map((r) => (
+                <div className="admin-list-row" key={r.id}>
+                  <span className="admin-list-thumb-wrap">
+                    <SmartImage src={r.image} alt={r.name} loading={restaurants.indexOf(r) < 3 ? 'eager' : 'lazy'} />
+                  </span>
+                  <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+                    <strong>{r.name}</strong>
+                    <p className="card-meta clamp-2">
+                      {(r.cuisine || []).join(', ')} — {r.address}
+                    </p>
+                    <div className="micro-pill-row">
+                      <span className={`badge ${r.isOpen ? 'open' : 'closed'}`}>{r.isOpen ? 'Open now' : 'Closed'}</span>
+                      <span className="micro-pill">
+                        Min <span className="money">{formatPaise(r.minOrder)}</span>
+                      </span>
+                      {r.etaMinutes ? <span className="micro-pill">~{r.etaMinutes} min</span> : null}
+                      {r.opensAt && r.closesAt ? (
+                        <span className="micro-pill">
+                          {r.opensAt} – {r.closesAt}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="button secondary small"
+                    aria-label={`Edit ${r.name}`}
+                    onClick={() => {
+                      populateRestaurant(r);
+                      setRestaurantModalOpen(true);
+                    }}
+                  >
+                    Edit
+                  </button>
+                </div>
+              ))}
+              {restaurants.length === 0 ? <p className="muted">No restaurants yet.</p> : null}
+            </div>
+            <Modal
+              open={restaurantModalOpen}
+              onClose={() => setRestaurantModalOpen(false)}
+              title={restaurantMode === 'new' ? 'New restaurant' : 'Edit restaurant'}
+            >
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -457,31 +571,7 @@ export default function Admin() {
                 );
               }}
             >
-              {isAdmin ? (
-                <div className="field">
-                  <label htmlFor="admin-restaurant-select">Restaurant</label>
-                  <select
-                    id="admin-restaurant-select"
-                    value={restaurantMode === 'new' ? '__new__' : selectedRestaurantId}
-                    onChange={(e) => {
-                      if (e.target.value === '__new__') {
-                        setRestaurantMode('new');
-                        setRForm(EMPTY_RESTAURANT);
-                      } else {
-                        const r = restaurants.find((x) => x.id === e.target.value);
-                        if (r) populateRestaurant(r);
-                      }
-                    }}
-                  >
-                    <option value="__new__">+ New restaurant</option>
-                    {restaurants.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : null}
+              <div className="form-grid">
               <div className="field">
                 <label htmlFor="restaurant-name">Restaurant name</label>
                 <input id="restaurant-name" value={rForm.name} onChange={(e) => setRForm({ ...rForm, name: e.target.value })} required />
@@ -490,38 +580,43 @@ export default function Admin() {
                 <label htmlFor="restaurant-cuisine">Cuisines (comma separated)</label>
                 <input id="restaurant-cuisine" value={rForm.cuisine} onChange={(e) => setRForm({ ...rForm, cuisine: e.target.value })} placeholder="South Indian, Seafood" />
               </div>
-              <div className="field">
+              <div className="field span-2">
                 <label htmlFor="restaurant-address">Address</label>
                 <input id="restaurant-address" value={rForm.address} onChange={(e) => setRForm({ ...rForm, address: e.target.value })} />
               </div>
-              <div className="field">
+              <div className="field span-2">
                 <label htmlFor="restaurant-description">Description</label>
                 <textarea id="restaurant-description" value={rForm.description} onChange={(e) => setRForm({ ...rForm, description: e.target.value })} />
               </div>
-              <div className="field">
-                <label htmlFor="restaurant-image">Image URL</label>
-                <input id="restaurant-image" value={rForm.image} onChange={(e) => setRForm({ ...rForm, image: e.target.value })} />
+              <div className="field span-2">
+                <div className="admin-image-row">
+                  <span className="admin-img-preview-wrap">
+                    {rForm.image ? (
+                      <SmartImage src={rForm.image} alt={rForm.name} loading="eager" />
+                    ) : (
+                      <span className="img-fallback" aria-hidden="true" />
+                    )}
+                  </span>
+                  <div className="admin-img-fields">
+                    <div className="field" style={{ marginBottom: 0 }}>
+                      <label htmlFor="restaurant-image">Image URL</label>
+                      <input id="restaurant-image" value={rForm.image} onChange={(e) => setRForm({ ...rForm, image: e.target.value })} />
+                    </div>
+                    <div className="field" style={{ marginBottom: 0 }}>
+                      <label htmlFor="restaurant-image-upload">Upload restaurant image</label>
+                      <input
+                        id="restaurant-image-upload"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={(e) => handleImageUpload('restaurant', e)}
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div className="field">
-                <label htmlFor="restaurant-image-upload">Upload restaurant image</label>
-                <input
-                  id="restaurant-image-upload"
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={(e) => handleImageUpload('restaurant', e)}
-                />
-                {rForm.image ? (
-                  <SmartImage
-                    src={rForm.image}
-                    alt={rForm.name}
-                    style={{ width: 160, height: 100, objectFit: 'cover', borderRadius: 8, marginTop: 8 }}
-                  />
-                ) : null}
-              </div>
-              <div className="field">
-                <label htmlFor="restaurant-rating">Rating</label>
-                <input id="restaurant-rating" type="number" step="0.1" min="0" max="5" value={rForm.rating} onChange={(e) => setRForm({ ...rForm, rating: e.target.value })} />
-              </div>
+              <p className="muted span-2" style={{ marginBottom: 0 }}>
+                Rating is managed by customer reviews and updates automatically.
+              </p>
               <div className="field">
                 <label htmlFor="restaurant-minorder">Minimum order (₹)</label>
                 <input id="restaurant-minorder" type="number" min="0" step="1" value={rForm.minOrderRupees} onChange={(e) => setRForm({ ...rForm, minOrderRupees: e.target.value })} />
@@ -538,20 +633,43 @@ export default function Admin() {
                 <label htmlFor="restaurant-closes">Closes at</label>
                 <input id="restaurant-closes" type="time" value={rForm.closesAt} onChange={(e) => setRForm({ ...rForm, closesAt: e.target.value })} />
               </div>
-              <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 14 }}>
+              <label className="span-2" style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 0 }}>
                 <input type="checkbox" checked={rForm.isOpen} onChange={(e) => setRForm({ ...rForm, isOpen: e.target.checked })} />
                 <span>Open for orders</span>
               </label>
-              <button type="submit" className="button" disabled={busy}>
-                {restaurantMode === 'new' ? 'Create restaurant' : 'Save restaurant'}
-              </button>
+              <div className="span-2">
+                <button type="submit" className="button" disabled={busy}>
+                  {restaurantMode === 'new' ? 'Create restaurant' : 'Save restaurant'}
+                </button>
+              </div>
+              </div>
             </form>
+            </Modal>
           </section>
+          ) : null}
 
+          {activeTab === 'foods' ? (
           <section className="panel" aria-labelledby="admin-food-heading">
-            <h2 id="admin-food-heading" style={{ fontSize: 22 }}>
-              {editingFoodId ? 'Edit food' : 'Add food'}
-            </h2>
+            <div className="admin-section-head">
+              <h2 id="admin-food-heading" style={{ fontSize: 22 }}>
+                Foods
+              </h2>
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  populateFood(null);
+                  setFoodModalOpen(true);
+                }}
+              >
+                + Add food
+              </button>
+            </div>
+            <Modal
+              open={foodModalOpen}
+              onClose={() => setFoodModalOpen(false)}
+              title={editingFoodId ? 'Edit food' : 'Add food'}
+            >
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -561,6 +679,7 @@ export default function Admin() {
                 );
               }}
             >
+              <div className="form-grid">
               {isAdmin ? (
                 <div className="field">
                   <label htmlFor="food-restaurant">Restaurant</label>
@@ -586,29 +705,35 @@ export default function Admin() {
                 <label htmlFor="food-price">Price (₹)</label>
                 <input id="food-price" type="number" min="0" step="1" value={fForm.priceRupees} onChange={(e) => setFForm({ ...fForm, priceRupees: e.target.value })} required />
               </div>
-              <div className="field">
+              <div className="field span-2">
                 <label htmlFor="food-description">Description</label>
                 <textarea id="food-description" value={fForm.description} onChange={(e) => setFForm({ ...fForm, description: e.target.value })} />
               </div>
-              <div className="field">
-                <label htmlFor="food-image">Image URL</label>
-                <input id="food-image" value={fForm.image} onChange={(e) => setFForm({ ...fForm, image: e.target.value })} />
-              </div>
-              <div className="field">
-                <label htmlFor="food-image-upload">Upload food image</label>
-                <input
-                  id="food-image-upload"
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={(e) => handleImageUpload('food', e)}
-                />
-                {fForm.image ? (
-                  <SmartImage
-                    src={fForm.image}
-                    alt={fForm.name}
-                    style={{ width: 160, height: 100, objectFit: 'cover', borderRadius: 8, marginTop: 8 }}
-                  />
-                ) : null}
+              <div className="field span-2">
+                <div className="admin-image-row">
+                  <span className="admin-img-preview-wrap">
+                    {fForm.image ? (
+                      <SmartImage src={fForm.image} alt={fForm.name} loading="eager" />
+                    ) : (
+                      <span className="img-fallback" aria-hidden="true" />
+                    )}
+                  </span>
+                  <div className="admin-img-fields">
+                    <div className="field" style={{ marginBottom: 0 }}>
+                      <label htmlFor="food-image">Image URL</label>
+                      <input id="food-image" value={fForm.image} onChange={(e) => setFForm({ ...fForm, image: e.target.value })} />
+                    </div>
+                    <div className="field" style={{ marginBottom: 0 }}>
+                      <label htmlFor="food-image-upload">Upload food image</label>
+                      <input
+                        id="food-image-upload"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={(e) => handleImageUpload('food', e)}
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
               <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
                 <input type="checkbox" checked={fForm.isVeg} onChange={(e) => setFForm({ ...fForm, isVeg: e.target.checked })} />
@@ -618,15 +743,27 @@ export default function Admin() {
                 <input type="checkbox" checked={fForm.isAvailable} onChange={(e) => setFForm({ ...fForm, isAvailable: e.target.checked })} />
                 <span>Available</span>
               </label>
-              <button type="submit" className="button" disabled={busy}>
-                {editingFoodId ? 'Save food' : 'Add food'}
-              </button>
-              {editingFoodId ? (
-                <button type="button" className="button secondary" style={{ marginLeft: 8 }} onClick={() => populateFood(null)}>
-                  Cancel edit
+              <div className="span-2">
+                <button type="submit" className="button" disabled={busy}>
+                  {editingFoodId ? 'Save food' : 'Add food'}
                 </button>
-              ) : null}
+                {editingFoodId ? (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    style={{ marginLeft: 8 }}
+                    onClick={() => {
+                      populateFood(null);
+                      setFoodModalOpen(false);
+                    }}
+                  >
+                    Cancel edit
+                  </button>
+                ) : null}
+              </div>
+              </div>
             </form>
+            </Modal>
 
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 20, alignItems: 'end' }}>
               <div className="field" style={{ marginBottom: 0, flex: '1 1 220px' }}>
@@ -670,7 +807,9 @@ export default function Admin() {
               <table>
                 <thead>
                   <tr>
+                    <th>Photo</th>
                     <th>Food</th>
+                    <th>Category</th>
                     <th>Price</th>
                     <th>Type</th>
                     <th>Available</th>
@@ -680,53 +819,71 @@ export default function Admin() {
                 <tbody>
                   {foods.map((f) => (
                     <tr key={f.id}>
+                      <td data-label="Photo" className="admin-thumb-cell">
+                        <SmartImage src={f.image} alt={f.name} size="thumb" />
+                      </td>
                       <td data-label="Food">
                         <strong>{f.name}</strong>
                         {isAdmin ? <span className="card-meta" style={{ display: 'block' }}>{restaurants.find((r) => r.id === f.restaurantId)?.name || ''}</span> : null}
                       </td>
+                      <td data-label="Category">{f.category || ''}</td>
                       <td data-label="Price" className="money">{formatPaise(f.price)}</td>
                       <td data-label="Type">{f.isVeg ? 'Veg' : 'Non-veg'}</td>
                       <td data-label="Available">{f.isAvailable ? 'Yes' : 'No'}</td>
                       <td data-label="Actions">
-                        <button type="button" className="button secondary small" aria-label={`Edit ${f.name}`} onClick={() => populateFood(f)}>
+                        <button
+                          type="button"
+                          className="button secondary small"
+                          aria-label={`Edit ${f.name}`}
+                          onClick={() => {
+                            populateFood(f);
+                            setFoodModalOpen(true);
+                          }}
+                        >
                           Edit
                         </button>{' '}
                         <button
                           type="button"
-                          className="button danger small"
-                          aria-label={`Delete ${f.name}`}
-                          disabled={!f.isAvailable || busy}
-                          onClick={() => withBusy(() => foodApi.remove(f.id), `${f.name} marked unavailable.`)}
+                          className="button secondary small"
+                          aria-label={`Mark ${f.name} ${f.isAvailable ? 'unavailable' : 'available'}`}
+                          disabled={busy}
+                          onClick={() => toggleFoodAvailability(f)}
                         >
-                          Delete
+                          {f.isAvailable ? 'Mark unavailable' : 'Mark available'}
                         </button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              <div className="pagination-bar">
-                <button
-                  type="button"
-                  className="button secondary small"
-                  disabled={busy || foodsPage <= 1}
-                  onClick={() => setFoodsPage((p) => Math.max(1, p - 1))}
-                >
-                  Previous
-                </button>
-                <span className="page-label">
-                  Page {foodsPage} of {Math.max(1, Math.ceil(foodsTotal / 50))}
-                </span>
-                <button
-                  type="button"
-                  className="button secondary small"
-                  disabled={busy || foodsPage * 50 >= foodsTotal}
-                  onClick={() => setFoodsPage((p) => p + 1)}
-                >
-                  Next
-                </button>
-                <span className="muted pagination-showing">Showing {foods.length} of {foodsTotal} foods</span>
-              </div>
+              {foodsTotal > 50 ? (
+                <div className="pagination-bar">
+                  <button
+                    type="button"
+                    className="button secondary small"
+                    disabled={busy || foodsPage <= 1}
+                    onClick={() => setFoodsPage((p) => Math.max(1, p - 1))}
+                  >
+                    Previous
+                  </button>
+                  <span className="page-label">
+                    Page {foodsPage} of {Math.max(1, Math.ceil(foodsTotal / 50))}
+                  </span>
+                  <button
+                    type="button"
+                    className="button secondary small"
+                    disabled={busy || foodsPage * 50 >= foodsTotal}
+                    onClick={() => setFoodsPage((p) => p + 1)}
+                  >
+                    Next
+                  </button>
+                  <span className="muted pagination-showing">Showing {foods.length} of {foodsTotal} foods</span>
+                </div>
+              ) : (
+                <p className="muted" style={{ marginTop: 12 }}>
+                  Showing {foods.length} of {foodsTotal} foods
+                </p>
+              )}
               {foods.length === 0 ? (
                 <p className="muted">
                   {foodsQuery || foodsRestaurantId
@@ -736,16 +893,30 @@ export default function Admin() {
               ) : null}
             </div>
           </section>
+          ) : null}
 
-          {isAdmin ? (
+          {activeTab === 'staff' && isAdmin ? (
             <section className="panel" aria-labelledby="admin-users-heading">
-              <h2 id="admin-users-heading" style={{ fontSize: 22 }}>
-                Staff accounts
-              </h2>
-              <p className="muted">
-                Create staff (one restaurant) or admin logins here — no script or database access needed. Staff sign
-                in with the same Log in page and can only manage their restaurant.
-              </p>
+              <div className="admin-section-head">
+                <h2 id="admin-users-heading" style={{ fontSize: 22 }}>
+                  Staff accounts
+                </h2>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => {
+                    setUForm((prev) => ({
+                      ...EMPTY_USER,
+                      role: prev.role,
+                      restaurantId: prev.restaurantId || restaurants[0]?.id || '',
+                    }));
+                    setStaffModalOpen(true);
+                  }}
+                >
+                  + Add staff
+                </button>
+              </div>
+              <p className="muted">Manage admin and restaurant staff accounts.</p>
               {staffNotice ? (
                 <p
                   role={staffNotice.kind === 'error' ? 'alert' : 'status'}
@@ -755,7 +926,9 @@ export default function Admin() {
                   {staffNotice.text}
                 </p>
               ) : null}
+              <Modal open={staffModalOpen} onClose={() => setStaffModalOpen(false)} title="Create account">
               <form onSubmit={submitStaffAccount}>
+                <div className="form-grid" style={{ marginBottom: 14 }}>
                 <div className="field">
                   <label htmlFor="staff-name">Full name</label>
                   <input id="staff-name" value={uForm.name} onChange={(e) => setUForm({ ...uForm, name: e.target.value })} required />
@@ -804,10 +977,14 @@ export default function Admin() {
                     </select>
                   </div>
                 ) : null}
-                <button type="submit" className="button" disabled={busy}>
-                  Create account
-                </button>
+                <div className="span-2">
+                  <button type="submit" className="button" disabled={busy}>
+                    Create account
+                  </button>
+                </div>
+                </div>
               </form>
+              </Modal>
 
               <div className="table-wrap" style={{ marginTop: 20 }}>
                 <table>
@@ -832,6 +1009,7 @@ export default function Admin() {
                             type="button"
                             className="button danger small"
                             aria-label={`Delete ${u.email}`}
+                            title={u.id === user.id ? 'You cannot delete your own account' : undefined}
                             disabled={busy || u.id === user.id}
                             onClick={() => removeManagedUser(u)}
                           >
@@ -842,132 +1020,213 @@ export default function Admin() {
                     ))}
                   </tbody>
                 </table>
-                <div className="pagination-bar">
-                  <button
-                    type="button"
-                    className="button secondary small"
-                    disabled={busy || usersPage <= 1}
-                    onClick={() => setUsersPage((p) => Math.max(1, p - 1))}
-                  >
-                    Previous
-                  </button>
-                  <span className="page-label">
-                    Page {usersPage} of {Math.max(1, Math.ceil(usersTotal / 50))}
-                  </span>
-                  <button
-                    type="button"
-                    className="button secondary small"
-                    disabled={busy || usersPage * 50 >= usersTotal}
-                    onClick={() => setUsersPage((p) => p + 1)}
-                  >
-                    Next
-                  </button>
-                  <span className="muted pagination-showing">Showing {managedUsers.length} of {usersTotal} accounts</span>
-                </div>
+                {usersTotal > 50 ? (
+                  <div className="pagination-bar">
+                    <button
+                      type="button"
+                      className="button secondary small"
+                      disabled={busy || usersPage <= 1}
+                      onClick={() => setUsersPage((p) => Math.max(1, p - 1))}
+                    >
+                      Previous
+                    </button>
+                    <span className="page-label">
+                      Page {usersPage} of {Math.max(1, Math.ceil(usersTotal / 50))}
+                    </span>
+                    <button
+                      type="button"
+                      className="button secondary small"
+                      disabled={busy || usersPage * 50 >= usersTotal}
+                      onClick={() => setUsersPage((p) => p + 1)}
+                    >
+                      Next
+                    </button>
+                    <span className="muted pagination-showing">Showing {managedUsers.length} of {usersTotal} accounts</span>
+                  </div>
+                ) : (
+                  <p className="muted" style={{ marginTop: 12 }}>
+                    Showing {managedUsers.length} of {usersTotal} accounts
+                  </p>
+                )}
                 {managedUsers.length === 0 ? <p className="muted">No staff or admin accounts yet besides yours.</p> : null}
               </div>
             </section>
           ) : null}
 
+          {activeTab === 'orders' ? (
           <section className="panel" aria-labelledby="admin-orders-heading">
             <h2 id="admin-orders-heading" style={{ fontSize: 22 }}>
               Orders board
             </h2>
-            <div className="field" style={{ maxWidth: 260 }}>
-              <label htmlFor="orders-status-filter">Status filter</label>
-              <select
-                id="orders-status-filter"
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setOrdersPage(1);
-                }}
-              >
-                <option value="">All statuses</option>
-                {['PLACED', 'CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'].map((s) => (
-                  <option key={s} value={s}>
-                    {prettyStatus(s)}
-                  </option>
-                ))}
-              </select>
+            <div className="admin-toolbar">
+              <div className="field" style={{ flex: '1 1 200px' }}>
+                <label htmlFor="orders-status-filter">Status filter</label>
+                <select
+                  id="orders-status-filter"
+                  value={statusFilter}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value);
+                    setOrdersPage(1);
+                  }}
+                >
+                  <option value="">All statuses</option>
+                  {['PLACED', 'CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'].map((s) => (
+                    <option key={s} value={s}>
+                      {prettyStatus(s)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {isAdmin ? (
+                <>
+                  <div className="field" style={{ flex: '1 1 200px' }}>
+                    <label htmlFor="orders-restaurant-filter">Restaurant</label>
+                    <select
+                      id="orders-restaurant-filter"
+                      value={orderRestaurantId}
+                      onChange={(e) => {
+                        setOrderRestaurantId(e.target.value);
+                        setOrdersPage(1);
+                      }}
+                    >
+                      <option value="">All restaurants</option>
+                      {restaurants.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="field" style={{ flex: '1 1 220px' }}>
+                    <label htmlFor="orders-search">Search by order ID</label>
+                    <input
+                      id="orders-search"
+                      type="search"
+                      value={orderQuery}
+                      placeholder="e.g. BW-…"
+                      onChange={(e) => {
+                        setOrderQuery(e.target.value);
+                        setOrdersPage(1);
+                      }}
+                    />
+                  </div>
+                </>
+              ) : null}
             </div>
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
                     <th>Order</th>
+                    <th>Restaurant</th>
                     <th>Items</th>
                     <th>Total</th>
                     <th>Status</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {orders.map((o) => (
+                  {orders.map((o) => {
+                    const nextOptions = nextStatuses(o.status, user.role).filter((s) => s !== o.status);
+                    const isTerminal = nextOptions.length === 0;
+                    return (
                     <tr key={o.id}>
                       <td data-label="Order">
-                        <strong>{o.orderNumber}</strong>
-                        <span className="card-meta" style={{ display: 'block' }}>
+                        <Link to={`/orders/${o.id}`}>
+                          <strong>{o.orderNumber}</strong>
+                        </Link>
+                        <span className="card-meta order-meta-cell">
                           {new Date(o.createdAt).toLocaleString('en-IN')}
                         </span>
+                        {o.contactPhone ? <span className="card-meta order-meta-cell">{o.contactPhone}</span> : null}
+                        {o.deliveryAddress?.line ? (
+                          <span className="card-meta order-meta-cell">
+                            {o.deliveryAddress.line}
+                            {o.deliveryAddress.city ? `, ${o.deliveryAddress.city}` : ''}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td data-label="Restaurant">
+                        {restaurants.find((r) => r.id === o.restaurantId)?.name || ''}
                       </td>
                       <td data-label="Items">{(o.items || []).map((i) => `${i.name} × ${i.quantity}`).join(', ')}</td>
-                      <td data-label="Total" className="money">{formatPaise(o.total)}</td>
+                      <td data-label="Total">
+                        <span className="money">{formatPaise(o.total)}</span>
+                        {o.paymentMethod ? (
+                          <span className="micro-pill" style={{ marginLeft: 6 }}>
+                            {o.paymentMethod === 'COD' ? 'COD' : o.paymentMethod}
+                          </span>
+                        ) : null}
+                      </td>
                       <td data-label="Status">
-                        <label className="muted" htmlFor={`status-${o.id}`} style={{ display: 'block', fontSize: 13 }}>
-                          Move to
-                        </label>
-                        <select
-                          id={`status-${o.id}`}
-                          value={o.status}
-                          disabled={busy}
-                          onChange={(e) => {
-                            const next = e.target.value;
-                            if (next !== o.status) {
-                              withBusy(() => orderApi.updateStatus(o.id, { status: next }), `${o.orderNumber} is now ${prettyStatus(next)}.`);
-                            }
-                          }}
-                        >
-                          <option value={o.status}>{prettyStatus(o.status)}</option>
-                          {nextStatuses(o.status, user.role)
-                            .filter((s) => s !== o.status)
-                            .map((s) => (
-                              <option key={s} value={s}>
-                                {prettyStatus(s)}
-                              </option>
-                            ))}
-                        </select>
+                        {isTerminal ? (
+                          <span className={`badge ${o.status === 'DELIVERED' ? 'open' : 'closed'}`}>{prettyStatus(o.status)}</span>
+                        ) : (
+                          <>
+                            <label className="muted" htmlFor={`status-${o.id}`} style={{ display: 'block', fontSize: 13 }}>
+                              Move to
+                            </label>
+                            <select
+                              id={`status-${o.id}`}
+                              value={o.status}
+                              disabled={busy}
+                              onChange={(e) => {
+                                const next = e.target.value;
+                                if (next !== o.status) {
+                                  withBusy(() => orderApi.updateStatus(o.id, { status: next }), `${o.orderNumber} is now ${prettyStatus(next)}.`);
+                                }
+                              }}
+                            >
+                              <option value={o.status}>{prettyStatus(o.status)}</option>
+                              {nextOptions.map((s) => (
+                                <option key={s} value={s}>
+                                  {prettyStatus(s)}
+                                </option>
+                              ))}
+                            </select>
+                          </>
+                        )}
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
-              <div className="pagination-bar">
-                <button
-                  type="button"
-                  className="button secondary small"
-                  disabled={busy || ordersPage <= 1}
-                  onClick={() => setOrdersPage((p) => Math.max(1, p - 1))}
-                >
-                  Previous
-                </button>
-                <span className="page-label">
-                  Page {ordersPage} of {Math.max(1, Math.ceil(ordersTotal / 50))}
-                </span>
-                <button
-                  type="button"
-                  className="button secondary small"
-                  disabled={busy || ordersPage * 50 >= ordersTotal}
-                  onClick={() => setOrdersPage((p) => p + 1)}
-                >
-                  Next
-                </button>
-                <span className="muted pagination-showing">Showing {orders.length} of {ordersTotal} orders</span>
-              </div>
+              {ordersTotal > 50 ? (
+                <div className="pagination-bar">
+                  <button
+                    type="button"
+                    className="button secondary small"
+                    disabled={busy || ordersPage <= 1}
+                    onClick={() => setOrdersPage((p) => Math.max(1, p - 1))}
+                  >
+                    Previous
+                  </button>
+                  <span className="page-label">
+                    Page {ordersPage} of {Math.max(1, Math.ceil(ordersTotal / 50))}
+                  </span>
+                  <button
+                    type="button"
+                    className="button secondary small"
+                    disabled={busy || ordersPage * 50 >= ordersTotal}
+                    onClick={() => setOrdersPage((p) => p + 1)}
+                  >
+                    Next
+                  </button>
+                  <span className="muted pagination-showing">Showing {orders.length} of {ordersTotal} orders</span>
+                </div>
+              ) : (
+                <p className="muted" style={{ marginTop: 12 }}>
+                  Showing {orders.length} of {ordersTotal} orders
+                </p>
+              )}
               {orders.length === 0 ? <p className="muted">No orders {statusFilter ? `with status ${prettyStatus(statusFilter)}` : 'yet'}.</p> : null}
             </div>
           </section>
+          ) : null}
         </>
       ) : null}
+        </div>
+      </div>
     </main>
   );
 }
