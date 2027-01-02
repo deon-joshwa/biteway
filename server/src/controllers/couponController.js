@@ -16,4 +16,17 @@ async function validateCoupon(req, res, next) {
   }
 }
 
-module.exports = { validateCoupon };
+async function listValidCoupons(req, res, _next) {
+  try {
+    const { restaurantId, subtotal } = req.query;
+    if (!restaurantId || !subtotal) {
+      return res.json({ coupons: [] });
+    }
+    const coupons = await couponService.getValidCouponsForCheckout(restaurantId, Number(subtotal));
+    return res.json({ coupons });
+  } catch {
+    return res.json({ coupons: [] }); // Fail gracefully
+  }
+}
+
+module.exports = { validateCoupon, listValidCoupons };

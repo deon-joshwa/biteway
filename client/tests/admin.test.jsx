@@ -37,6 +37,11 @@ describe('Admin (F08, real API)', () => {
   async function gotoTab(tabName, headingName) {
     const link = await screen.findByRole('link', { name: tabName });
     fireEvent.click(link);
+    // Wait for the tab to become active (aria-current="page") before checking heading
+    await waitFor(() => {
+      const activeLink = screen.getByRole('link', { name: tabName });
+      expect(activeLink).toHaveAttribute('aria-current', 'page');
+    }, { timeout: 3000 });
     // Wait for the new tab's heading to appear (navigation + render)
     return waitFor(() => screen.findByRole('heading', { name: headingName }), { timeout: 3000 });
   }

@@ -179,7 +179,7 @@ const [staffNotice, setStaffNotice] = useState(null);
     setMessage('');
     setCouponNotice(null);
     try {
-      await (editingCouponId ? adminApi.updateCoupon(editingCouponId, couponBody()) : adminApi.createCoupon(cForm));
+      await (editingCouponId ? adminApi.updateCoupon(editingCouponId, couponBody()) : adminApi.createCoupon(couponBody()));
       setMessage(editingCouponId ? 'Coupon updated.' : 'Coupon created.');
       setCouponModalOpen(false);
       setEditingCouponId(null);
