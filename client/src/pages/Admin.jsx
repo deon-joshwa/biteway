@@ -503,6 +503,26 @@ const populateUser = useCallback((u) => {
     }
   }
 
+  async function handleFetchImage(kind, url) {
+    if (!url) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const res = await uploadApi.fetchImageFromUrl(url);
+      if (kind === 'restaurant') {
+        setRForm((prev) => ({ ...prev, image: res.image.url }));
+      } else {
+        setFForm((prev) => ({ ...prev, image: res.image.url }));
+      }
+      setMessage('Image fetched and uploaded.');
+    } catch (err) {
+      setError(apiErrorText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="page">
       <h1>{isAdmin ? 'Admin' : 'Restaurant staff'} board</h1>
@@ -746,7 +766,19 @@ const populateUser = useCallback((u) => {
                   <div className="admin-img-fields">
                     <div className="field" style={{ marginBottom: 0 }}>
                       <label htmlFor="restaurant-image">Image URL</label>
-                      <input id="restaurant-image" value={rForm.image} onChange={(e) => setRForm({ ...rForm, image: e.target.value })} />
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <input id="restaurant-image" value={rForm.image} onChange={(e) => setRForm({ ...rForm, image: e.target.value })} style={{ flex: 1 }} />
+                        <button
+                          type="button"
+                          className="button secondary"
+                          style={{ height: '44px', alignSelf: 'flex-end' }}
+                          onClick={() => handleFetchImage('restaurant', rForm.image)}
+                          disabled={!rForm.image || busy}
+                          aria-label="Fetch image from URL"
+                        >
+                          Fetch
+                        </button>
+                      </div>
                     </div>
                     <div className="field" style={{ marginBottom: 0 }}>
                       <label htmlFor="restaurant-image-upload">Upload restaurant image</label>
@@ -880,7 +912,19 @@ const populateUser = useCallback((u) => {
                   <div className="admin-img-fields">
                     <div className="field" style={{ marginBottom: 0 }}>
                       <label htmlFor="food-image">Image URL</label>
-                      <input id="food-image" value={fForm.image} onChange={(e) => setFForm({ ...fForm, image: e.target.value })} />
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <input id="food-image" value={fForm.image} onChange={(e) => setFForm({ ...fForm, image: e.target.value })} style={{ flex: 1 }} />
+                        <button
+                          type="button"
+                          className="button secondary"
+                          style={{ height: '44px', alignSelf: 'flex-end' }}
+                          onClick={() => handleFetchImage('food', fForm.image)}
+                          disabled={!fForm.image || busy}
+                          aria-label="Fetch image from URL"
+                        >
+                          Fetch
+                        </button>
+                      </div>
                     </div>
                     <div className="field" style={{ marginBottom: 0 }}>
                       <label htmlFor="food-image-upload">Upload food image</label>

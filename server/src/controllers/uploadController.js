@@ -17,6 +17,31 @@ async function uploadImage(req, res, next) {
   }
 }
 
+async function fetchImageFromUrl(req, res, next) {
+  try {
+    const { url } = req.body;
+    if (!url || typeof url !== 'string') {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Validation failed.', ['url: a valid URL is required.']);
+    }
+    
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Validation failed.', ['url: must be a valid HTTP/HTTPS URL.']);
+    }
+    
+    if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Validation failed.', ['url: must use HTTP or HTTPS protocol.']);
+    }
+    
+    const image = await uploadService.fetchAndStoreImageFromUrl(url);
+    return res.status(201).json({ image });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 async function getImage(req, res, next) {
   try {
     const file = await uploadService.findImage(req.validatedParams.id);
@@ -34,4 +59,4 @@ async function getImage(req, res, next) {
   }
 }
 
-module.exports = { uploadImage, getImage };
+module.exports = { uploadImage, fetchImageFromUrl, getImage };
