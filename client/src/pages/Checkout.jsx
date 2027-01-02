@@ -55,6 +55,8 @@ export default function Checkout() {
   const [couponNotice, setCouponNotice] = useState(null);
   const [couponBusy, setCouponBusy] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [availableCoupons, setAvailableCoupons] = useState([]);
+  const [couponLoading, setCouponLoading] = useState(false);
   const userDefaultsApplied = useRef(false);
 
   // Auth loads async: once the user arrives, default phone + first saved address.
@@ -96,6 +98,29 @@ export default function Checkout() {
       cancelled = true;
     };
   }, [cart.restaurantId]);
+
+  // Fetch valid coupons when restaurant is loaded
+  useEffect(() => {
+    if (!restaurant || !cart.subtotal) {
+      setAvailableCoupons([]);
+      return;
+    }
+    let cancelled = false;
+    setCouponLoading(true);
+    couponApi.listValidCoupons(restaurant.id, cart.subtotal)
+      .then((res) => {
+        if (!cancelled) setAvailableCoupons(res.coupons || []);
+      })
+      .catch(() => {
+        if (!cancelled) setAvailableCoupons([]);
+      })
+      .finally(() => {
+        if (!cancelled) setCouponLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [restaurant, cart.subtotal]);
 
   useEffect(() => {
     if (cart.items.length === 0) {
@@ -401,17 +426,42 @@ export default function Checkout() {
                 </button>
               </p>
             ) : (
-              <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-                <input
-                  id="checkout-coupon"
-                  value={couponInput}
-                  onChange={(e) => setCouponInput(e.target.value)}
-                  placeholder="WELCOME10"
-                  style={{ flex: 1 }}
-                />
-                <button type="button" className="button secondary" onClick={applyCoupon} disabled={couponBusy || quoteLoading}>
-                  Apply coupon
-                </button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {availableCoupons.length > 0 ? (
+                  <>
+                    <select
+                      id="checkout-coupon"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value)}
+                      disabled={couponLoading}
+                      style={{ flex: 1, minHeight: '44px' }}
+                    >
+                      <option value="">Select a coupon</option>
+                      {availableCoupons.map((c) => (
+                        <option key={c.id} value={c.code}>
+                          {c.code} — {c.discountType === 'percent' ? `${c.discountValue}% off` : `₹${(c.discountValue / 100).toFixed(2)} off`} {c.description ? `(${c.description})` : ''}
+                        </option>
+                      ))}
+                    </select>
+                    {couponLoading && <p className="muted" style={{ fontSize: 12, margin: 0 }}>Loading coupons…</p>}
+                    <button type="button" className="button secondary" onClick={applyCoupon} disabled={couponBusy || quoteLoading || !couponInput || couponLoading}>
+                      Apply coupon
+                    </button>
+                  </>
+                ) : (
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                    <input
+                      id="checkout-coupon"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                      placeholder="Enter coupon code"
+                      style={{ flex: 1 }}
+                    />
+                    <button type="button" className="button secondary" onClick={applyCoupon} disabled={couponBusy || quoteLoading}>
+                      Apply coupon
+                    </button>
+                  </div>
+                )}
               </div>
             )}
             {couponNotice ? (

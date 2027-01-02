@@ -121,6 +121,19 @@ async function deleteCoupon(id) {
   return snapshot;
 }
 
+async function getValidCouponsForCheckout(restaurantId, subtotal) {
+  const now = new Date();
+  const coupons = await Coupon.find({
+    isActive: true,
+    $and: [
+      { $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] },
+      { $or: [{ restaurantId: null }, { restaurantId: restaurantId }] },
+    ],
+    minimumOrderPaise: { $lte: subtotal },
+  }).sort({ code: 1 }).lean();
+  return coupons.map(serializeCoupon);
+}
+
 module.exports = {
   serializeCoupon,
   resolveCoupon,
@@ -128,4 +141,5 @@ module.exports = {
   listCoupons,
   updateCoupon,
   deleteCoupon,
+  getValidCouponsForCheckout,
 };
