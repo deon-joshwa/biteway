@@ -35,8 +35,10 @@ describe('Admin (F08, real API)', () => {
   });
 
   async function gotoTab(tabName, headingName) {
-    fireEvent.click(await screen.findByRole('link', { name: tabName }));
-    return screen.findByRole('heading', { name: headingName });
+    const link = await screen.findByRole('link', { name: tabName });
+    fireEvent.click(link);
+    // Wait for the new tab's heading to appear (navigation + render)
+    return waitFor(() => screen.findByRole('heading', { name: headingName }), { timeout: 3000 });
   }
 
   it('lets an admin edit a food item and see the change in the table', async () => {

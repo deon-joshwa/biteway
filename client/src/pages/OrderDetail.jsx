@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { useCart } from '@/context/CartContext.jsx';
+import { useCart } from '../context/CartContext.jsx';
 import { useOrderPolling } from '../hooks/useOrderPolling.js';
 import OrderTimeline from '../components/orders/OrderTimeline.jsx';
 import { ErrorState, Loading } from '../components/common/States.jsx';
