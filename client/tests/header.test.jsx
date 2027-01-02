@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
 import { CartProvider } from '../src/context/CartContext.jsx';
 import Header from '../src/components/common/Header.jsx';
+import ProtectedRoute from '../src/app/ProtectedRoute.jsx';
 import { setSession } from './helpers/fakeApi.js';
 
 function renderHeader() {
@@ -74,6 +75,38 @@ describe('Header role-gated nav', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close menu' }));
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(document.body.classList.contains('menu-open')).toBe(false);
+  });
+
+  it('logs out from a protected page to home, not /login', async () => {
+    setSession('customer@example.com');
+    render(
+      <MemoryRouter initialEntries={['/profile']}>
+        <AuthProvider>
+          <CartProvider>
+            <Header />
+            <Routes>
+              <Route path="/" element={<p>Home landing</p>} />
+              <Route path="/login" element={<p>Login landing</p>} />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <p>Protected profile</p>
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+          </CartProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('Protected profile')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Log out/ }));
+
+    expect(await screen.findByText('Home landing')).toBeInTheDocument();
+    expect(screen.queryByText('Login landing')).toBeNull();
+    expect(screen.queryByText('Protected profile')).toBeNull();
   });
 
   it('hides Orders and Cart from admins (customer-only ordering routes)', async () => {

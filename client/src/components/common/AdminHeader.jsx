@@ -40,8 +40,9 @@ export default function AdminHeader() {
                 type="button"
                 className="button secondary small"
                 onClick={async () => {
-                  await logout();
-                  navigate('/');
+                  // Navigate away from the protected admin route BEFORE auth
+                  // state clears, so ProtectedRoute never redirects to /login.
+                  await logout(() => navigate('/', { replace: true }));
                 }}
               >
                 Log out

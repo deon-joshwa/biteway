@@ -57,6 +57,39 @@ describe('CartContext (F05)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/Clear the cart/);
   });
 
+  it('shows the minimum-order met line exactly once when the minimum is met', async () => {
+    localStorage.setItem(
+      'biteway_cart_v1',
+      JSON.stringify([
+        {
+          foodId: biryani.id,
+          name: biryani.name,
+          price: biryani.price,
+          image: biryani.image,
+          isVeg: biryani.isVeg,
+          restaurantId: biryani.restaurantId,
+          restaurantName: 'Malabar Biryani House',
+          quantity: 1,
+        },
+      ]),
+    );
+    const { container } = render(
+      <MemoryRouter>
+        <AuthProvider>
+          <CartProvider>
+            <Cart />
+          </CartProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/met ✓/)).toBeInTheDocument();
+    const metLines = [...container.querySelectorAll('p')].filter(
+      (p) => p.textContent.includes('Minimum order') && p.textContent.includes('met ✓'),
+    );
+    expect(metLines).toHaveLength(1);
+    expect(metLines[0].textContent).toMatch(/₹[\d,]+\.\d{2}/);
+  });
+
   it('cart page shows the empty state with guidance', () => {
     render(
       <MemoryRouter>
