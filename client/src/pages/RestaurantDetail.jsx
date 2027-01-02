@@ -56,7 +56,7 @@ export default function RestaurantDetail() {
     return () => {
       cancelled = true;
     };
-  }, [id, reloadKey]);
+  }, [id]);
 
   useEffect(() => {
     if (!restaurant) return;
@@ -111,14 +111,25 @@ export default function RestaurantDetail() {
     setReviewError('');
     setReviewBusy(true);
     try {
-      await reviewApi.createReview({
+      const res = await reviewApi.createReview({
         restaurantId: id,
         orderId: reviewForm.orderId,
         rating: Number(reviewForm.rating),
         comment: reviewForm.comment.trim(),
       });
+      const newReview = res.review;
+      // Optimistically update local state - add new review to list
+      setReviews((prev) => [newReview, ...prev]);
+      // Update restaurant review count and rating
+      setRestaurant((prev) => {
+        if (!prev) return prev;
+        const newCount = prev.reviewCount + 1;
+        const newRating = ((prev.rating * prev.reviewCount) + Number(reviewForm.rating)) / newCount;
+        return { ...prev, reviewCount: newCount, rating: newRating };
+      });
       setReviewForm((prev) => ({ ...prev, comment: '' }));
-      setReloadKey((k) => k + 1);
+      // Remove the order from unreviewedOrders
+      setEligibleOrders((prev) => prev.filter((o) => o.id !== reviewForm.orderId));
     } catch (err) {
       setReviewError(apiErrorText(err));
     } finally {
@@ -138,7 +149,7 @@ export default function RestaurantDetail() {
   if (status === 'error' || !restaurant) {
     return (
       <main className="page">
-        <ErrorState message={error || 'Restaurant not found.'} onRetry={() => setReloadKey((k) => k + 1)} />
+        <ErrorState message={error || 'Restaurant not found.'} onRetry={() => window.location.reload()} />
         <p style={{ textAlign: 'center', marginTop: 16 }}>
           <Link to="/restaurants">Browse restaurants</Link>
         </p>
