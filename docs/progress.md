@@ -304,3 +304,11 @@ Each agent appends a session entry at the end of every session (AGENTS.md sectio
 - In progress: nothing.
 - Blocked by: nothing. Email password reset remains deferred pending a provider decision. Staff Edit remains a backend follow-up (needs `PATCH /admin/users/:id`).
 - Next step: done. PR #27 merged (squash `267d30c`) after CI passed; Render go-live verified 2027-01-02 at https://biteway.onrender.com (`/api/health` 200 `{"ok":true}`, `/admin/foods` deep link 200, live bundle `index-D8XwAnva.js` matches a fresh local build of main exactly).
+
+### 2027-01-02 | BACKEND | branch: shared/audit-fixes
+- PR: pending (opened after this commit; owner-confirmed no-wait merge after CI)
+- Done: Audit v2 Phase A fix-now bugs — Garlic Bread photo replaced with a visually verified Pexels garlic-bread image (seed + shared DB patched by name, live API confirmed); `Replace & add` honours `orderingDisabled` so closed-restaurant dishes can never be ordered via cross-restaurant replace; header Register CTA text forced white (specificity fix, computed `rgb(255,255,255)` verified); checkout saved-address select gets ellipsis/nowrap/padding + shortened option text; mobile admin Orders cell stacks vertically so long content cannot overflow the card; mobile drawer anchored `position:fixed; top:64px` to the viewport (verified bounding box y=64 at scrollY=300, Home link visible).
+- Verification: server lint clean + 137/137 tests; client lint clean + 40/40 tests; client build clean; real e2e checkout passes; temporary Playwright spec (deleted after capture) registered a customer, added a Coastal item, and asserted closed Tandoor `Replace & add` is disabled on /search, drawer box y=64 at scrollY=300, register computed color white, and the new Garlic Bread image loads (naturalWidth 300). Dev servers verified earlier in session.
+- In progress: PR for FRONTEND review; Render re-verification after merge; then audit Phases B/C.
+- Blocked by: nothing.
+- Next step: merge after CI, verify Render bundle, then Phase B (restaurantName, status badges/COD copy, address label, staff badge/pill, /orders fetch guard, role ordering gates, sidebar width, cart met message, h1 error heading, staff pills, 404 title, widget alts, terminal Refresh, toggle label, banner/search de-duplication).

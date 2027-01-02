@@ -71,7 +71,15 @@ export default function FoodRow({ food, restaurantName, restaurantClosed = false
             <button
               type="button"
               className="button small"
+              disabled={orderingDisabled}
               onClick={replaceAndAdd}
+              title={
+                orderingDisabled
+                  ? restaurantClosed
+                    ? 'Restaurant is closed'
+                    : 'Ordering unavailable right now'
+                  : undefined
+              }
             >
               Replace & add
             </button>
