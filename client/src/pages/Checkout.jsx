@@ -200,7 +200,7 @@ export default function Checkout() {
       const res = await orderApi.place({
         restaurantId: cart.restaurantId,
         items: cart.items.map((i) => ({ foodId: i.foodId, quantity: i.quantity })),
-        deliveryAddress: { line: addr.line, city: addr.city, pincode: addr.pincode },
+        deliveryAddress: { label: addr.label || '', line: addr.line, city: addr.city, pincode: addr.pincode },
         contactPhone: phone.trim(),
         instructions: instructions.trim() || undefined,
         expectedTotal,

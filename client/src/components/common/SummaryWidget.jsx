@@ -14,7 +14,7 @@ import { formatPaise } from '../../utils/money.js';
  * Data comes from page fetches (openCount/openCovers props); admin stats are
  * fetched fail-soft so a stats outage never breaks the listing page.
  */
-const EMPTY_CART = { items: [], count: 0, subtotal: 0, restaurantName: null };
+const EMPTY_CART = { items: [], count: 0, subtotal: 0, restaurantName: null, clearCart: () => {} };
 
 export default function SummaryWidget({ openCount = null, openCovers = [] }) {
   // Read contexts directly so the widget degrades to the Open-Now state in
@@ -71,15 +71,18 @@ export default function SummaryWidget({ openCount = null, openCovers = [] }) {
             </>
           ) : null}
         </p>
-        <div className="thumb-stack" aria-hidden="true">
+        <div className="thumb-stack">
           {(cart.items || []).slice(0, 4).map((i) => (
-            <SmartImage key={i.foodId} src={i.image} alt="" loading="eager" />
+            <SmartImage key={i.foodId} src={i.image} alt={i.name} loading="eager" />
           ))}
         </div>
-        <p style={{ marginTop: 8, marginBottom: 0 }}>
+        <p style={{ marginTop: 8, marginBottom: 0, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Link className="button small" to="/cart">
             View cart
           </Link>
+          <button type="button" className="button secondary small" onClick={() => cart.clearCart?.()}>
+            Clear cart
+          </button>
         </p>
       </section>
     );
@@ -91,10 +94,12 @@ export default function SummaryWidget({ openCount = null, openCovers = [] }) {
       <p className="summary-value">{openCount ?? '—'} open</p>
       <p className="summary-sub">Kitchens ready to take your order right now.</p>
       {openCovers.length > 0 ? (
-        <div className="thumb-stack" aria-hidden="true">
-          {openCovers.slice(0, 4).map((src, idx) => (
-            <SmartImage key={`${src}-${idx}`} src={src} alt="" loading="lazy" />
-          ))}
+        <div className="thumb-stack">
+          {openCovers.slice(0, 4).map((cover, idx) => {
+            const src = typeof cover === 'string' ? cover : cover?.src;
+            const name = typeof cover === 'string' ? '' : cover?.name || '';
+            return <SmartImage key={`${src}-${idx}`} src={src} alt={name} loading="lazy" />;
+          })}
         </div>
       ) : null}
       <p style={{ marginTop: 8, marginBottom: 0 }}>

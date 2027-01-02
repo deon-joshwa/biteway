@@ -19,6 +19,6 @@ describe('404 route', () => {
     expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('link', { name: 'Browse restaurants' })).toHaveAttribute('href', '/restaurants');
     expect(document.body.textContent).not.toContain('Coming in the full-run');
-    expect(document.title).toBe('BiteWay');
+    expect(document.title).toBe('Page not found — BiteWay');
   });
 });

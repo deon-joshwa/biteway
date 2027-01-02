@@ -104,10 +104,13 @@ async function buildQuote(restaurantId, items, couponCode = null) {
 function serializeOrder(doc) {
   const plain = typeof doc.toObject === 'function' ? doc.toObject() : doc;
   return {
-    id: String(plain._id),
+    // getOrderForUser returns an already-serialized plain object (with `id`
+    // and restaurantName attached) that controllers serialize again.
+    id: String(plain._id || plain.id || ''),
     orderNumber: plain.orderNumber,
     userId: String(plain.userId),
     restaurantId: String(plain.restaurantId),
+    restaurantName: plain.restaurantName || '',
     items: (plain.items || []).map((item) => ({
       foodId: String(item.foodId),
       name: item.name,
@@ -223,13 +226,29 @@ function assertCanViewOrder(user, order) {
   throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to view this order.');
 }
 
+// Batch-lookup restaurant names so every order payload carries a real
+// restaurantName (direct loads/refreshes must not fall back to "Restaurant").
+async function serializeOrders(docs) {
+  const ids = [...new Set(docs.map((d) => String(d.restaurantId)))];
+  const nameById = new Map();
+  if (ids.length) {
+    const restaurants = await Restaurant.find({ _id: { $in: ids } }).select('name').lean();
+    for (const r of restaurants) nameById.set(String(r._id), r.name);
+  }
+  return docs.map((d) => ({
+    ...serializeOrder(d),
+    restaurantName: nameById.get(String(d.restaurantId)) || '',
+  }));
+}
+
 async function getOrderForUser(user, orderId) {
   const order = await Order.findById(orderId);
   if (!order) {
     throw new ApiError(404, 'NOT_FOUND', 'Order not found.');
   }
   assertCanViewOrder(user, order);
-  return order;
+  const restaurant = await Restaurant.findById(order.restaurantId).select('name').lean();
+  return { ...serializeOrder(order), restaurantName: restaurant?.name || '' };
 }
 
 async function listMyOrders(user, { page, limit }) {
@@ -238,7 +257,7 @@ async function listMyOrders(user, { page, limit }) {
     Order.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Order.countDocuments(filter),
   ]);
-  return { data: docs.map(serializeOrder), page, limit, total };
+  return { data: await serializeOrders(docs), page, limit, total };
 }
 
 async function transitionOrder(user, orderId, targetStatus) {
@@ -291,7 +310,7 @@ async function listRestaurantOrders(user, restaurantId, { status, page, limit })
     Order.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Order.countDocuments(filter),
   ]);
-  return { data: docs.map(serializeOrder), page, limit, total };
+  return { data: await serializeOrders(docs), page, limit, total };
 }
 
 async function listAdminOrders({ status, restaurantId, q, from, to, page, limit }) {
@@ -308,7 +327,7 @@ async function listAdminOrders({ status, restaurantId, q, from, to, page, limit 
     Order.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Order.countDocuments(filter),
   ]);
-  return { data: docs.map(serializeOrder), page, limit, total };
+  return { data: await serializeOrders(docs), page, limit, total };
 }
 
 // "Today" for the admin board is the current calendar day in India (IST),

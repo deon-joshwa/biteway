@@ -20,10 +20,11 @@ export function EmptyState({ title, children }) {
   );
 }
 
-export function ErrorState({ message, onRetry }) {
+export function ErrorState({ message, onRetry, headingLevel = 2 }) {
+  const Heading = `h${headingLevel}`;
   return (
     <div className="state-box" role="alert">
-      <h2>Something went wrong</h2>
+      <Heading>Something went wrong</Heading>
       <p className="error-text">{message}</p>
       {onRetry ? (
         <button type="button" className="button" onClick={onRetry}>

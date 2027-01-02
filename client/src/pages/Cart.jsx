@@ -140,6 +140,9 @@ export default function Cart() {
               )}
             </p>
           ) : null}
+          {restaurant && !belowMinimum ? (
+            <p style={{ color: 'var(--leaf-dark)', fontWeight: 700, marginBottom: 0 }}>Minimum order met ✓</p>
+          ) : null}
           <p className="muted">Delivery fee and tax are calculated at checkout — the server total is final.</p>
           <Link
             className="button"

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { EmptyState, ErrorState, Loading } from '../components/common/States.jsx';
 import * as orderApi from '../services/orderApi.js';
 import { listRestaurants } from '../services/restaurantApi.js';
-import { prettyStatus } from '../utils/orderStatus.js';
+import StatusBadge from '../components/orders/StatusBadge.jsx';
 import { formatPaise } from '../utils/money.js';
 import { toApiError } from '../utils/apiError.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -16,6 +16,9 @@ export default function Orders() {
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
+    // Staff/admin accounts have no order history endpoint access — never fire
+    // /api/orders/my for them (it 403s); the guard below renders directly.
+    if (user && user.role !== 'customer') return;
     setStatus('loading');
     try {
       const [mine, restaurants] = await Promise.all([
@@ -31,7 +34,8 @@ export default function Orders() {
       setError(toApiError(e).message);
       setStatus('error');
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.role]);
 
   useEffect(() => {
     load();
@@ -72,11 +76,9 @@ export default function Orders() {
         orders.map((o) => (
           <Link key={o.id} className="order-card" to={`/orders/${o.id}`}>
             <strong>{o.orderNumber}</strong>{' '}
-            <span className="badge open" style={{ textTransform: 'capitalize' }}>
-              {prettyStatus(o.status)}
-            </span>
+            <StatusBadge status={o.status} />
             <p className="card-meta" style={{ marginTop: 6, marginBottom: 2 }}>
-              {restaurantNames[o.restaurantId] || 'Restaurant'},{' '}
+              {o.restaurantName || restaurantNames[o.restaurantId] || 'Restaurant'},{' '}
               {(o.items || []).map((i) => `${i.name} × ${i.quantity}`).join(', ')}
             </p>
             <p className="card-meta" style={{ margin: 0 }}>

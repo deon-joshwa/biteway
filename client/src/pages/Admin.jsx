@@ -651,9 +651,14 @@ export default function Admin() {
           {activeTab === 'foods' ? (
           <section className="panel" aria-labelledby="admin-food-heading">
             <div className="admin-section-head">
-              <h2 id="admin-food-heading" style={{ fontSize: 22 }}>
-                Foods
-              </h2>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <h2 id="admin-food-heading" style={{ fontSize: 22, marginBottom: 0 }}>
+                  Foods
+                </h2>
+                {isStaff ? (
+                  <span className="badge open">{restaurants.find((r) => r.id === user.restaurantId)?.name || ''}</span>
+                ) : null}
+              </span>
               <button
                 type="button"
                 className="button"
@@ -1059,7 +1064,7 @@ export default function Admin() {
               Orders board
             </h2>
             <div className="admin-toolbar">
-              <div className="field" style={{ flex: '1 1 200px' }}>
+              <div className="field" style={{ flex: '0 1 260px' }}>
                 <label htmlFor="orders-status-filter">Status filter</label>
                 <select
                   id="orders-status-filter"

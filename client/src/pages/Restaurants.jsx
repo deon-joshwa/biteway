@@ -114,7 +114,7 @@ export default function Restaurants() {
           <div style={{ maxWidth: 340, marginTop: 16, marginBottom: 20 }}>
             <SummaryWidget
               openCount={openRestaurants.length}
-              openCovers={openRestaurants.map((r) => r.image)}
+              openCovers={openRestaurants.map((r) => ({ src: r.image, name: r.name }))}
             />
           </div>
 

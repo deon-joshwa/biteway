@@ -72,7 +72,7 @@ export default function Home() {
             <PromoHero />
             <SummaryWidget
               openCount={openRestaurants.length}
-              openCovers={openRestaurants.map((r) => r.image)}
+              openCovers={openRestaurants.map((r) => ({ src: r.image, name: r.name }))}
             />
           </div>
 
