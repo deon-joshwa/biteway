@@ -141,7 +141,7 @@ export default function Cart() {
                 )}
               </p>
               {!belowMinimum && (
-                <p style={{ color: 'var(--leaf-dark)', fontWeight: 700, marginBottom: 0 }}>Minimum order ₹{formatPaise(restaurant.minOrder / 100).toFixed(2)} — met ✓</p>
+                <p style={{ color: 'var(--leaf-dark)', fontWeight: 700, marginBottom: 0 }}>Minimum order <span className="money">{formatPaise(restaurant.minOrder)}</span></p>
               )}
             </>
           ) : null}
