@@ -695,6 +695,7 @@ async function fakeFetch(url, options = {}) {
         orderNumber: `BW-${stamp}-${String(fakeState.orders.length + 1).padStart(4, '0')}`,
         userId: me.id,
         restaurantId: body.restaurantId,
+        restaurantName: fakeState.restaurants.find((r) => r.id === body.restaurantId)?.name || '',
         items: pricing.lines,
         deliveryAddress: body.deliveryAddress,
         contactPhone: body.contactPhone,

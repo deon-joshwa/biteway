@@ -393,6 +393,10 @@ describe('GET /api/orders/my and GET /api/orders/:id', () => {
     expect(res.status).toBe(200);
     expect(res.body.order.items[0].unitPrice).toBe(6000);
     expect(res.body.order.items[0].name).toBe('Neer Dosa');
+    // Direct loads (no router state) must carry the real restaurant name.
+    expect(res.body.order.restaurantName).toBe('Open Kitchen');
+    // Regression: re-serializing the enriched plain object must keep the id.
+    expect(res.body.order.id).toBe(String(order._id));
   });
 
   it('forbids another customer, staff of another restaurant; allows own staff and admin', async () => {

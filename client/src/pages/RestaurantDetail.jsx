@@ -217,7 +217,7 @@ export default function RestaurantDetail() {
       ) : (
         <div className="food-list">
           {foods.map((f, index) => (
-            <FoodRow key={f.id} food={f} restaurantName={restaurant.name} showRestaurant={false} orderingDisabled={!restaurant.isOpen} loading={index < 3 ? 'eager' : 'lazy'} />
+            <FoodRow key={f.id} food={f} restaurantName={restaurant.name} showRestaurant={false} orderingDisabled={!restaurant.isOpen || Boolean(user && user.role !== 'customer')} loading={index < 3 ? 'eager' : 'lazy'} />
           ))}
         </div>
       )}

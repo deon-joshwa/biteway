@@ -63,7 +63,7 @@ export default function Register() {
                   <button
                     type="button"
                     className="password-toggle"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label="Toggle password visibility"
                     aria-pressed={showPassword}
                     onClick={() => setShowPassword((v) => !v)}
                   >

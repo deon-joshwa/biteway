@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useOrderPolling } from '../hooks/useOrderPolling.js';
 import OrderTimeline from '../components/orders/OrderTimeline.jsx';
 import { ErrorState, Loading } from '../components/common/States.jsx';
 import * as orderApi from '../services/orderApi.js';
-import { getRestaurant } from '../services/restaurantApi.js';
-import { prettyStatus } from '../utils/orderStatus.js';
+import StatusBadge from '../components/orders/StatusBadge.jsx';
 import { formatPaise } from '../utils/money.js';
 import { toApiError } from '../utils/apiError.js';
 
@@ -15,23 +14,9 @@ export default function OrderDetail() {
   const location = useLocation();
   const { user } = useAuth();
   const { order, loading, error, refetch, isTerminal } = useOrderPolling(id);
-  const [restaurantName, setRestaurantName] = useState('');
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [actionError, setActionError] = useState('');
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (!order?.restaurantId) return undefined;
-    let cancelled = false;
-    getRestaurant(order.restaurantId)
-      .then((res) => {
-        if (!cancelled) setRestaurantName(res.restaurant.name);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [order?.restaurantId]);
 
   if (loading && !order) {
     return (
@@ -43,7 +28,7 @@ export default function OrderDetail() {
   if (!order) {
     return (
       <main className="page">
-        <ErrorState message={error || 'Order not found.'} onRetry={refetch} />
+        <ErrorState message={error || 'Order not found.'} onRetry={refetch} headingLevel={1} />
         <p style={{ textAlign: 'center', marginTop: 16 }}>
           <Link to="/orders">View all orders</Link>
         </p>
@@ -81,19 +66,19 @@ export default function OrderDetail() {
       </p>
       {location.state?.placed ? (
         <div className="panel" role="status" style={{ background: 'var(--leaf-tint)', marginBottom: 16 }}>
-          <strong>Order placed.</strong> {restaurantName || 'The restaurant'} has your order — pay{' '}
+          <strong>Order placed.</strong> {order.restaurantName || 'The restaurant'} has your order — pay{' '}
           <span className="money">{formatPaise(order.total)}</span> in cash on delivery.
         </div>
       ) : null}
 
       <h1>
         {order.orderNumber}{' '}
-        <span className="badge open" style={{ textTransform: 'capitalize', verticalAlign: 'middle' }}>
-          {prettyStatus(order.status)}
+        <span style={{ verticalAlign: 'middle' }}>
+          <StatusBadge status={order.status} />
         </span>
       </h1>
       <p className="muted">
-        {restaurantName || 'Restaurant'}, Placed {new Date(order.createdAt).toLocaleString('en-IN')},{' '}
+        {order.restaurantName || 'Restaurant'}, Placed {new Date(order.createdAt).toLocaleString('en-IN')},{' '}
         {isTerminal
           ? 'This order is finished — live updates have stopped.'
           : 'This page updates automatically every 30 seconds while your order is in progress.'}
@@ -125,7 +110,13 @@ export default function OrderDetail() {
             <span className="money">{formatPaise(order.tax)}</span>
           </div>
           <div className="summary-row total">
-            <span>Paid on delivery (COD)</span>
+            <span>
+              {order.status === 'CANCELLED'
+                ? 'Cancelled — not charged'
+                : order.status === 'DELIVERED'
+                  ? 'Paid on delivery (COD)'
+                  : 'To pay on delivery (COD)'}
+            </span>
             <span className="money">{formatPaise(order.total)}</span>
           </div>
 
@@ -172,9 +163,11 @@ export default function OrderDetail() {
         <aside className="panel" aria-label="Order progress">
           <h2 style={{ fontSize: 22 }}>Progress</h2>
           <OrderTimeline order={order} />
-          <button type="button" className="button secondary small" onClick={refetch}>
-            Refresh status
-          </button>
+          {!isTerminal ? (
+            <button type="button" className="button secondary small" onClick={refetch}>
+              Refresh status
+            </button>
+          ) : null}
         </aside>
       </div>
     </main>

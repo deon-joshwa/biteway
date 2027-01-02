@@ -3,7 +3,7 @@ import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext.jsx';
 import { CartProvider } from '../context/CartContext.jsx';
 import Header from '../components/common/Header.jsx';
-import AdminHeader from '../components/common/AdminHeader.jsx';
+import AdminHeader, { AdminFooter } from '../components/common/AdminHeader.jsx';
 import StickyCartBar from '../components/cart/StickyCartBar.jsx';
 import CrossRestaurantBanner from '../components/cart/CrossRestaurantBanner.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
@@ -60,7 +60,8 @@ function titleForPath(pathname) {
   if (ROUTE_TITLES[pathname]) return ROUTE_TITLES[pathname];
   if (pathname.startsWith('/restaurants/')) return 'Restaurant — BiteWay';
   if (pathname.startsWith('/orders/')) return 'Order details — BiteWay';
-  return 'BiteWay';
+  if (pathname.startsWith('/admin')) return 'Admin — BiteWay';
+  return 'Page not found — BiteWay';
 }
 
 export default function App() {
@@ -154,7 +155,7 @@ export default function App() {
       </div>
         {!isAdminRoute ? <StickyCartBar /> : null}
         {isAdminRoute ? (
-          <footer className="site-footer admin-footer">BiteWay Admin</footer>
+          <AdminFooter />
         ) : (
           <footer className="site-footer">BiteWay — cash on delivery. Tax and delivery are calculated at checkout.</footer>
         )}

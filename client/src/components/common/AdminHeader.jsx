@@ -22,7 +22,7 @@ export default function AdminHeader() {
             <span className="brand-accent">Way</span>
           </span>
         </Link>
-        <span className="badge admin-badge">Admin</span>
+        <span className="badge admin-badge">{user?.role === 'restaurant_staff' ? 'Staff' : 'Admin'}</span>
         <div className="admin-header-actions">
           <a className="admin-storefront-link" href="/" aria-label="View storefront">
             <span aria-hidden="true">↗</span>
@@ -51,5 +51,14 @@ export default function AdminHeader() {
         </div>
       </div>
     </header>
+  );
+}
+
+export function AdminFooter() {
+  const { user } = useAuth();
+  return (
+    <footer className="site-footer admin-footer">
+      {user?.role === 'restaurant_staff' ? 'BiteWay Staff' : 'BiteWay Admin'}
+    </footer>
   );
 }

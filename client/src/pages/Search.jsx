@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import FoodRow from '../components/food/FoodRow.jsx';
 import { EmptyState, ErrorState, Loading } from '../components/common/States.jsx';
 import FilterSidebar, { FilterGroup } from '../components/common/FilterSidebar.jsx';
 import SummaryWidget from '../components/common/SummaryWidget.jsx';
+import { AuthContext } from '../context/AuthContext.jsx';
 import { searchFoods } from '../services/foodApi.js';
 import { listRestaurants } from '../services/restaurantApi.js';
 import { toApiError } from '../utils/apiError.js';
 
 export default function Search() {
+  const user = useContext(AuthContext)?.user || null;
   const [searchParams, setSearchParams] = useSearchParams();
   const q = searchParams.get('q') || '';
   const category = searchParams.get('category') || '';
@@ -118,8 +120,8 @@ export default function Search() {
     restaurantStatus === 'ready'
       ? Object.entries(restaurantClosed)
           .filter(([, closed]) => !closed)
-          .map(([id]) => restaurantImages[id])
-          .filter(Boolean)
+          .map(([id]) => ({ src: restaurantImages[id], name: restaurantNames[id] || '' }))
+          .filter((c) => c.src)
       : [];
 
   return (
@@ -145,7 +147,7 @@ export default function Search() {
                 id="search-q"
                 type="search"
                 value={q}
-                placeholder="Biryani, dosa, salad…"
+                placeholder="Search dishes…"
                 onChange={(e) => update({ q: e.target.value })}
               />
             </div>
@@ -167,7 +169,7 @@ export default function Search() {
             <div className="field">
               <label htmlFor="search-veg">Diet</label>
               <select id="search-veg" value={veg} onChange={(e) => update({ veg: e.target.value })}>
-                <option value="">Veg and non-veg</option>
+                <option value="">All diets</option>
                 <option value="true">Vegetarian only</option>
               </select>
             </div>
@@ -231,7 +233,11 @@ export default function Search() {
                     food={f}
                     restaurantName={restaurantNames[f.restaurantId] || f.restaurantName}
                     restaurantClosed={Boolean(restaurantClosed[f.restaurantId])}
-                    orderingDisabled={restaurantStatus !== 'ready' || Boolean(restaurantClosed[f.restaurantId])}
+                    orderingDisabled={
+                  restaurantStatus !== 'ready' ||
+                  Boolean(restaurantClosed[f.restaurantId]) ||
+                  Boolean(user && user.role !== 'customer')
+                }
                     loading={index < 3 ? 'eager' : 'lazy'}
                   />
                 ))}
