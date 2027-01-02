@@ -143,7 +143,7 @@ export default function Profile() {
         </p>
       ) : null}
 
-      <div className="two-col">
+      <div className="profile-grid">
         <section className="panel" aria-labelledby="profile-heading">
           <h2 id="profile-heading" style={{ fontSize: 22 }}>
             Your details

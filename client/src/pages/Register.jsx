@@ -18,6 +18,7 @@ export default function Register() {
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -41,22 +42,45 @@ export default function Register() {
 
   return (
     <main className="page">
-      <div className="auth-wrap">
+      <div className="auth-wrap auth-card">
         <h1>Create your account</h1>
         <p className="muted">Save addresses, track orders, and check out faster next time.</p>
         <form onSubmit={onSubmit} noValidate>
           {FIELDS.map((f) => (
             <div className="field" key={f.key}>
               <label htmlFor={f.id}>{f.label}</label>
-              <input
-                id={f.id}
-                type={f.type}
-                autoComplete={f.autoComplete}
-                value={form[f.key]}
-                aria-describedby={errors[f.key] ? `${f.id}-error` : f.hint ? `${f.id}-hint` : undefined}
-                aria-invalid={Boolean(errors[f.key])}
-                onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-              />
+              {f.key === 'password' ? (
+                <div className="password-field-wrap">
+                  <input
+                    id={f.id}
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={f.autoComplete}
+                    value={form[f.key]}
+                    aria-describedby={errors[f.key] ? `${f.id}-error` : f.hint ? `${f.id}-hint` : undefined}
+                    aria-invalid={Boolean(errors[f.key])}
+                    onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword((v) => !v)}
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+              ) : (
+                <input
+                  id={f.id}
+                  type={f.type}
+                  autoComplete={f.autoComplete}
+                  value={form[f.key]}
+                  aria-describedby={errors[f.key] ? `${f.id}-error` : f.hint ? `${f.id}-hint` : undefined}
+                  aria-invalid={Boolean(errors[f.key])}
+                  onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                />
+              )}
               {f.hint && !errors[f.key] ? (
                 <p className="muted" id={`${f.id}-hint`} style={{ fontSize: 13, marginTop: 4 }}>
                   {f.hint}

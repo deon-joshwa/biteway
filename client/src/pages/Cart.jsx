@@ -91,7 +91,7 @@ export default function Cart() {
                   +
                 </button>
               </span>
-              <span className="money" style={{ minWidth: 76, textAlign: 'right', fontWeight: 700 }}>
+              <span className="money cart-line-total" style={{ minWidth: 76, textAlign: 'right', fontWeight: 700 }}>
                 {formatPaise(item.price * item.quantity)}
               </span>
               <button type="button" className="button danger small" onClick={() => cart.removeItem(item.foodId)}>
@@ -106,7 +106,7 @@ export default function Cart() {
           </div>
         </section>
 
-        <aside className="panel" aria-label="Order summary">
+        <aside className="panel summary-sticky" aria-label="Order summary">
           <h2 style={{ fontSize: 22 }}>Summary</h2>
           <div className="summary-row">
             <span>Subtotal</span>

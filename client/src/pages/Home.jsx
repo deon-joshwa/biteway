@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import RestaurantCard from '../components/restaurant/RestaurantCard.jsx';
 import { ErrorState, Loading } from '../components/common/States.jsx';
+import FilterSidebar, { FilterGroup } from '../components/common/FilterSidebar.jsx';
+import PromoHero from '../components/common/PromoHero.jsx';
+import SummaryWidget from '../components/common/SummaryWidget.jsx';
 import { listRestaurants } from '../services/restaurantApi.js';
 import { toApiError } from '../utils/apiError.js';
 
@@ -9,8 +12,6 @@ export default function Home() {
   const [restaurants, setRestaurants] = useState([]);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
-  const [query, setQuery] = useState('');
-  const navigate = useNavigate();
 
   const load = useCallback(async () => {
     setStatus('loading');
@@ -28,56 +29,70 @@ export default function Home() {
     load();
   }, [load]);
 
-  const cuisines = [...new Set(restaurants.flatMap((r) => r.cuisine || []))];
+  const cuisines = useMemo(
+    () => [...new Set(restaurants.flatMap((r) => r.cuisine || []))],
+    [restaurants],
+  );
+  const openRestaurants = restaurants.filter((r) => r.isOpen);
 
   return (
     <main className="page">
-      <section className="hero">
-        <h1>Order in, eat well.</h1>
-        <p className="muted">Local kitchens near you, cash on delivery, no account needed to browse.</p>
-        <form
-          className="hero-search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            navigate(query.trim() ? `/search?q=${encodeURIComponent(query.trim())}` : '/search');
-          }}
-        >
-          <label className="muted" htmlFor="home-search" style={{ position: 'absolute', left: '-9999px' }}>
-            Search dishes or restaurants
-          </label>
-          <input
-            id="home-search"
-            type="search"
-            placeholder="Search dosa, biryani..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <button className="button" type="submit">
-            Search
-          </button>
-        </form>
-        <div className="chip-row" aria-label="Cuisines">
-          {cuisines.map((c) => (
-            <Link key={c} className="chip" to={`/restaurants?cuisine=${encodeURIComponent(c)}`}>
-              {c}
+      <div className="listing-shell">
+        <FilterSidebar>
+          <FilterGroup title="Cuisine" defaultOpen activeCount={0}>
+            {cuisines.map((c) => (
+              <Link key={c} className="filter-tree-link" to={`/restaurants?cuisine=${encodeURIComponent(c)}`}>
+                <span aria-hidden="true">↳</span> {c}
+              </Link>
+            ))}
+          </FilterGroup>
+          <FilterGroup title="Dietary">
+            <Link className="filter-tree-link" to="/search?veg=true">
+              <span aria-hidden="true">↳</span> Vegetarian
             </Link>
-          ))}
-        </div>
-      </section>
+            <Link className="filter-tree-link" to="/search">
+              <span aria-hidden="true">↳</span> Veg &amp; non-veg
+            </Link>
+          </FilterGroup>
+          <FilterGroup title="Quick picks">
+            <Link className="filter-tree-link" to="/restaurants?minRating=4.3">
+              <span aria-hidden="true">↳</span> Rated 4.3+
+            </Link>
+            <Link className="filter-tree-link" to="/search?category=Biryani">
+              <span aria-hidden="true">↳</span> Biryani
+            </Link>
+            <Link className="filter-tree-link" to="/search?category=Breakfast">
+              <span aria-hidden="true">↳</span> Breakfast
+            </Link>
+          </FilterGroup>
+        </FilterSidebar>
 
-      <h2>Restaurants near you</h2>
-      {status === 'loading' && <Loading label="Loading restaurants…" />}
-      {status === 'error' && <ErrorState message={error} onRetry={load} />}
-      {status === 'ready' && restaurants.length === 0 && (
-        <p className="muted">No restaurants are listed yet. Check back soon.</p>
-      )}
-      {status === 'ready' && restaurants.length > 0 && (
-        <div className="card-grid">
-          {restaurants.map((r) => (
-            <RestaurantCard key={r.id} restaurant={r} />
-          ))}
+        <div className="listing-main">
+          <div className="split-row">
+            <PromoHero />
+            <SummaryWidget
+              openCount={openRestaurants.length}
+              openCovers={openRestaurants.map((r) => r.image)}
+            />
+          </div>
+
+          <div className="section-head">
+            <h2>Restaurants near you</h2>
+          </div>
+          {status === 'loading' && <Loading label="Loading restaurants…" />}
+          {status === 'error' && <ErrorState message={error} onRetry={load} />}
+          {status === 'ready' && restaurants.length === 0 && (
+            <p className="muted">No restaurants are listed yet. Check back soon.</p>
+          )}
+          {status === 'ready' && restaurants.length > 0 && (
+            <div className="card-grid">
+              {restaurants.map((r) => (
+                <RestaurantCard key={r.id} restaurant={r} />
+              ))}
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </main>
   );
 }

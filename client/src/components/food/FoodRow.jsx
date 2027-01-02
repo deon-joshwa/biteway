@@ -7,7 +7,7 @@ import { formatPaise } from '../../utils/money.js';
  * Horizontal food row (AGENTS.md section 11: text left, image right on mobile).
  * Add-to-cart wired to CartContext in F05 (was a placeholder in F02).
  */
-export default function FoodRow({ food, restaurantName, restaurantClosed = false, orderingDisabled, loading = 'lazy' }) {
+export default function FoodRow({ food, restaurantName, restaurantClosed = false, orderingDisabled, loading = 'lazy', showRestaurant = true }) {
   const cart = useCart();
   const [error, setError] = useState('');
   const quantity = cart.quantityOf(food.id);
@@ -31,22 +31,27 @@ export default function FoodRow({ food, restaurantName, restaurantClosed = false
   return (
     <article className="food-row">
       <div className="food-row-text">
-        <p style={{ marginBottom: 4, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <p className="food-badges">
           {food.isVeg ? (
-            <span className="veg-mark" aria-label="Vegetarian" title="Vegetarian">●</span>
+            <span className="veg-mark" role="img" aria-label="Vegetarian" title="Vegetarian">
+              <span aria-hidden="true">●</span>
+            </span>
           ) : (
-            <span className="nonveg-mark" aria-label="Non-vegetarian" title="Non-vegetarian">▲</span>
+            <span className="nonveg-mark" role="img" aria-label="Non-vegetarian" title="Non-vegetarian">
+              <span aria-hidden="true">▲</span>
+            </span>
           )}
           <span className="badge price money">{formatPaise(food.price)}</span>
-          {restaurantName ? (
+          {showRestaurant && restaurantName ? (
             <span className={`badge ${restaurantClosed ? 'closed' : 'open'}`}>
               {restaurantName}
               {restaurantClosed ? ' (Closed)' : ''}
             </span>
           ) : null}
+          {food.category ? <span className="micro-pill">{food.category}</span> : null}
         </p>
         <h3>{food.name}</h3>
-        <p className="card-meta" style={{ marginBottom: 0 }}>{food.description}</p>
+        <p className="card-meta clamp-2" style={{ marginBottom: 0 }}>{food.description}</p>
         <div className="row-actions">
           {unavailable ? (
             <button type="button" className="button secondary small" disabled>

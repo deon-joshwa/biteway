@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import FoodRow from '../components/food/FoodRow.jsx';
 import { EmptyState, ErrorState, Loading } from '../components/common/States.jsx';
+import FilterSidebar, { FilterGroup } from '../components/common/FilterSidebar.jsx';
+import SummaryWidget from '../components/common/SummaryWidget.jsx';
 import { searchFoods } from '../services/foodApi.js';
 import { listRestaurants } from '../services/restaurantApi.js';
 import { toApiError } from '../utils/apiError.js';
@@ -17,6 +19,7 @@ export default function Search() {
   const [results, setResults] = useState([]);
   const [restaurantNames, setRestaurantNames] = useState({});
   const [restaurantClosed, setRestaurantClosed] = useState({});
+  const [restaurantImages, setRestaurantImages] = useState({});
   // Results must not render as orderable until the closed-map is known;
   // rendering first let closed-restaurant dishes show active buttons.
   const [restaurantStatus, setRestaurantStatus] = useState('loading');
@@ -24,7 +27,6 @@ export default function Search() {
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
-  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,13 +53,16 @@ export default function Search() {
         const res = await listRestaurants({ limit: 50 });
         const names = {};
         const closed = {};
+        const images = {};
         for (const r of res.data || []) {
           names[r.id] = r.name;
           closed[r.id] = !r.isOpen;
+          images[r.id] = r.image;
         }
         if (!cancelled) {
           setRestaurantNames(names);
           setRestaurantClosed(closed);
+          setRestaurantImages(images);
           setRestaurantStatus('ready');
         }
       } catch {
@@ -104,122 +109,137 @@ export default function Search() {
   };
 
   const hasActiveFilters = q || category || veg || minPriceRupees || maxPriceRupees;
+  const priceActiveCount = [minPriceRupees, maxPriceRupees].filter(Boolean).length;
+  const openCount =
+    restaurantStatus === 'ready'
+      ? Object.values(restaurantClosed).filter((closed) => !closed).length
+      : null;
+  const openCovers =
+    restaurantStatus === 'ready'
+      ? Object.entries(restaurantClosed)
+          .filter(([, closed]) => !closed)
+          .map(([id]) => restaurantImages[id])
+          .filter(Boolean)
+      : [];
 
   return (
     <main className="page">
-      <h1>Search food</h1>
-      <p className="muted">Dishes from every restaurant. Filters combine: category, veg, and price in rupees.</p>
-
-      <div className="filters-header">
-        <h2>Filters</h2>
-        <button
-          type="button"
-          className="filters-toggle"
-          aria-expanded={filtersOpen}
-          aria-controls="filters-panel"
-          onClick={() => setFiltersOpen((open) => !open)}
+      <div className="listing-shell">
+        <FilterSidebar
+          footer={
+            hasActiveFilters ? (
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => setSearchParams({}, { replace: true })}
+              >
+                Clear filters
+              </button>
+            ) : null
+          }
         >
-          {filtersOpen ? 'Hide filters' : 'Show filters'}
-        </button>
-      </div>
-      <div
-        id="filters-panel"
-        className={`filters${filtersOpen ? ' open' : ''}`}
-        aria-label="Search filters"
-        role="region"
-      >
-        <div className="field field-dish">
-          <label htmlFor="search-q">Dish</label>
-          <input
-            id="search-q"
-            type="search"
-            value={q}
-            placeholder="Biryani, dosa, salad…"
-            onChange={(e) => update({ q: e.target.value })}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="search-category">Category</label>
-          <select id="search-category" value={category} onChange={(e) => update({ category: e.target.value })}>
-            <option value="">All categories</option>
-            {categories.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="search-veg">Diet</label>
-          <select id="search-veg" value={veg} onChange={(e) => update({ veg: e.target.value })}>
-            <option value="">Veg and non-veg</option>
-            <option value="true">Vegetarian only</option>
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="search-min">Min price (₹)</label>
-          <input
-            id="search-min"
-            type="number"
-            min="0"
-            step="1"
-            inputMode="numeric"
-            value={minPriceRupees}
-            placeholder="Any"
-            onChange={(e) => update({ minPrice: e.target.value })}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="search-max">Max price (₹)</label>
-          <input
-            id="search-max"
-            type="number"
-            min="0"
-            step="1"
-            inputMode="numeric"
-            value={maxPriceRupees}
-            placeholder="Any"
-            onChange={(e) => update({ maxPrice: e.target.value })}
-          />
-        </div>
-        {hasActiveFilters && (
-          <div className="field field-clear" style={{ display: 'flex', alignItems: 'flex-end' }}>
-            <button type="button" className="button secondary" onClick={() => setSearchParams({}, { replace: true })}>
-              Clear filters
-            </button>
-          </div>
-        )}
-      </div>
-
-      {(status === 'loading' || restaurantStatus === 'loading') && <Loading label="Searching dishes…" />}
-      {status === 'error' && <ErrorState message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
-      {status === 'ready' && restaurantStatus !== 'loading' && results.length === 0 && (
-        <EmptyState title="No dishes match those filters">
-          <p className="muted">Try a different dish name or a wider price range. Browse restaurants to add dishes.</p>
-          <button type="button" className="button" onClick={() => setSearchParams({}, { replace: true })}>
-            Clear filters
-          </button>
-        </EmptyState>
-      )}
-      {status === 'ready' && restaurantStatus !== 'loading' && results.length > 0 && (
-        <>
-          <p className="muted" role="status">
-            {results.length} {results.length === 1 ? 'dish' : 'dishes'} found
-          </p>
-          <div className="food-list">
-            {results.map((f, index) => (
-              <FoodRow
-                key={f.id}
-                food={f}
-                restaurantName={restaurantNames[f.restaurantId] || f.restaurantName}
-                restaurantClosed={Boolean(restaurantClosed[f.restaurantId])}
-                orderingDisabled={restaurantStatus !== 'ready' || Boolean(restaurantClosed[f.restaurantId])}
-                loading={index < 3 ? 'eager' : 'lazy'}
+          <FilterGroup title="Search dishes" defaultOpen activeCount={q ? 1 : 0}>
+            <div className="field">
+              <label htmlFor="search-q">Dish</label>
+              <input
+                id="search-q"
+                type="search"
+                value={q}
+                placeholder="Biryani, dosa, salad…"
+                onChange={(e) => update({ q: e.target.value })}
               />
-            ))}
+            </div>
+          </FilterGroup>
+          <FilterGroup title="Category" activeCount={category ? 1 : 0}>
+            <div className="field">
+              <label htmlFor="search-category">Category</label>
+              <select id="search-category" value={category} onChange={(e) => update({ category: e.target.value })}>
+                <option value="">All categories</option>
+                {categories.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </FilterGroup>
+          <FilterGroup title="Dietary" activeCount={veg ? 1 : 0}>
+            <div className="field">
+              <label htmlFor="search-veg">Diet</label>
+              <select id="search-veg" value={veg} onChange={(e) => update({ veg: e.target.value })}>
+                <option value="">Veg and non-veg</option>
+                <option value="true">Vegetarian only</option>
+              </select>
+            </div>
+          </FilterGroup>
+          <FilterGroup title="Price range" activeCount={priceActiveCount}>
+            <div className="field">
+              <label htmlFor="search-min">Min price (₹)</label>
+              <input
+                id="search-min"
+                type="number"
+                min="0"
+                step="1"
+                inputMode="numeric"
+                value={minPriceRupees}
+                placeholder="Any"
+                onChange={(e) => update({ minPrice: e.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="search-max">Max price (₹)</label>
+              <input
+                id="search-max"
+                type="number"
+                min="0"
+                step="1"
+                inputMode="numeric"
+                value={maxPriceRupees}
+                placeholder="Any"
+                onChange={(e) => update({ maxPrice: e.target.value })}
+              />
+            </div>
+          </FilterGroup>
+        </FilterSidebar>
+
+        <div className="listing-main">
+          <h1>Search food</h1>
+          <p className="muted">Dishes from every restaurant. Filters combine: category, veg, and price in rupees.</p>
+          <div style={{ maxWidth: 340, marginBottom: 20 }}>
+            <SummaryWidget openCount={openCount} openCovers={openCovers} />
           </div>
-        </>
-      )}
+
+          {(status === 'loading' || restaurantStatus === 'loading') && <Loading label="Searching dishes…" />}
+          {status === 'error' && <ErrorState message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
+          {status === 'ready' && restaurantStatus !== 'loading' && results.length === 0 && (
+            <EmptyState title="No dishes match those filters">
+              <p className="muted">Try a different dish name or a wider price range. Browse restaurants to add dishes.</p>
+              <button type="button" className="button" onClick={() => setSearchParams({}, { replace: true })}>
+                Clear filters
+              </button>
+            </EmptyState>
+          )}
+          {status === 'ready' && restaurantStatus !== 'loading' && results.length > 0 && (
+            <>
+              <p className="muted" role="status">
+                {results.length} {results.length === 1 ? 'dish' : 'dishes'} found
+              </p>
+              <div className="food-list">
+                {results.map((f, index) => (
+                  <FoodRow
+                    key={f.id}
+                    food={f}
+                    restaurantName={restaurantNames[f.restaurantId] || f.restaurantName}
+                    restaurantClosed={Boolean(restaurantClosed[f.restaurantId])}
+                    orderingDisabled={restaurantStatus !== 'ready' || Boolean(restaurantClosed[f.restaurantId])}
+                    loading={index < 3 ? 'eager' : 'lazy'}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
     </main>
   );
 }
