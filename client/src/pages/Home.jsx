@@ -8,9 +8,32 @@ import SummaryWidget from '../components/common/SummaryWidget.jsx';
 import { listRestaurants } from '../services/restaurantApi.js';
 import { toApiError } from '../utils/apiError.js';
 
+const CACHE_KEY = 'biteway_restaurants_cache';
+const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+function loadFromCache() {
+  try {
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (!cached) return null;
+    const { data, timestamp } = JSON.parse(cached);
+    if (Date.now() - timestamp > CACHE_TTL) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function saveToCache(data) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ data, timestamp: Date.now() }));
+  } catch {
+    // Ignore cache errors
+  }
+}
+
 export default function Home() {
-  const [restaurants, setRestaurants] = useState([]);
-  const [status, setStatus] = useState('loading');
+  const [restaurants, setRestaurants] = useState(() => loadFromCache() || []);
+  const [status, setStatus] = useState(() => loadFromCache() ? 'ready' : 'loading');
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -19,7 +42,9 @@ export default function Home() {
     if (!restaurants.length) setStatus('loading');
     try {
       const res = await listRestaurants({ limit: 50 });
-      setRestaurants(res.data || []);
+      const data = res.data || [];
+      setRestaurants(data);
+      saveToCache(data);
       setStatus('ready');
     } catch (e) {
       setError(toApiError(e).message);

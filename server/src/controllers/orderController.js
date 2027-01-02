@@ -1,4 +1,5 @@
 const orderService = require('../services/orderService');
+const Restaurant = require('../models/Restaurant');
 
 async function quote(req, res, next) {
   try {
@@ -12,7 +13,9 @@ async function quote(req, res, next) {
 async function createOrder(req, res, next) {
   try {
     const order = await orderService.createOrder(req.user, req.body);
-    return res.status(201).json({ order: orderService.serializeOrder(order) });
+    // Fetch restaurant name to include in response
+    const restaurant = await Restaurant.findById(order.restaurantId).select('name').lean();
+    return res.status(201).json({ order: { ...orderService.serializeOrder(order), restaurantName: restaurant?.name || '' } });
   } catch (err) {
     return next(err);
   }
