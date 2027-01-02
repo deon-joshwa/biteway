@@ -287,12 +287,13 @@ export default function Checkout() {
                     <label htmlFor="checkout-saved-address">Saved address</label>
                     <select
                       id="checkout-saved-address"
+                      className="checkout-address-select"
                       value={selectedAddressId || savedAddresses[0].id}
                       onChange={(e) => setSelectedAddressId(e.target.value)}
                     >
                       {savedAddresses.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.label} — {a.line}, {a.city} ({a.pincode})
+                        <option key={a.id} value={a.id} title={`${a.label} — ${a.line}, ${a.city} (${a.pincode})`}>
+                          {a.label} — {a.city} ({a.pincode})
                         </option>
                       ))}
                     </select>
