@@ -166,7 +166,7 @@ img { display: block; max-width: 100%; }
   white-space: nowrap;
 }
 .admin-storefront-link:hover { background: var(--micro-bg); }
-.admin-user-pill { margin: 0; }
+.admin-user-pill { margin: 0; background: transparent !important; box-shadow: none; }
 @media (max-width: 640px) {
   .admin-storefront-text { display: none; }
   .admin-user-name { display: none; }

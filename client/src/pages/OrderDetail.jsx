@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useCart } from '../context/CartContext.jsx';
 import { useOrderPolling } from '../hooks/useOrderPolling.js';
 import OrderTimeline from '../components/orders/OrderTimeline.jsx';
 import { ErrorState, Loading } from '../components/common/States.jsx';
@@ -12,7 +13,9 @@ import { toApiError } from '../utils/apiError.js';
 export default function OrderDetail() {
   const { id } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
+  const { reorderFrom } = useCart();
   const { order, loading, error, refetch, isTerminal } = useOrderPolling(id);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -167,7 +170,18 @@ export default function OrderDetail() {
             <button type="button" className="button secondary small" onClick={refetch}>
               Refresh status
             </button>
-          ) : null}
+          ) : (
+            <button
+              type="button"
+              className="button secondary small"
+              onClick={() => {
+                reorderFrom(order);
+                navigate('/cart');
+              }}
+            >
+              Reorder
+            </button>
+          )}
         </aside>
       </div>
     </main>

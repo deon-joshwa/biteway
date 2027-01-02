@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
+import { CartProvider } from '../src/context/CartContext.jsx';
 import Admin from '../src/pages/Admin.jsx';
 import { RESTAURANTS, fakeState, setSession } from './helpers/fakeApi.js';
 
@@ -10,7 +11,9 @@ function renderAdmin(email) {
   return render(
     <MemoryRouter>
       <AuthProvider>
-        <Admin />
+        <CartProvider>
+          <Admin />
+        </CartProvider>
       </AuthProvider>
     </MemoryRouter>,
   );
@@ -32,8 +35,10 @@ describe('Admin (F08, real API)', () => {
   });
 
   async function gotoTab(tabName, headingName) {
-    fireEvent.click(await screen.findByRole('link', { name: tabName }));
-    return screen.findByRole('heading', { name: headingName });
+    const link = await screen.findByRole('link', { name: tabName });
+    fireEvent.click(link);
+    // Wait for the new tab's heading to appear (navigation + render)
+    return waitFor(() => screen.findByRole('heading', { name: headingName }), { timeout: 3000 });
   }
 
   it('lets an admin edit a food item and see the change in the table', async () => {
