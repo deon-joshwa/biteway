@@ -38,6 +38,15 @@ async function deleteUser(req, res, next) {
   }
 }
 
+async function updateUser(req, res, next) {
+  try {
+    const user = await userAdminService.updateUser(req.user, req.validatedParams.id, req.body);
+    return res.json({ user: userAdminService.serializeUser(user) });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 async function createCoupon(req, res, next) {
   try {
     const coupon = await couponService.createCoupon(req.body);
@@ -89,6 +98,7 @@ module.exports = {
   createUser,
   listUsers,
   deleteUser,
+  updateUser,
   createCoupon,
   listCoupons,
   updateCoupon,

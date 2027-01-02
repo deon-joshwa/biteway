@@ -51,7 +51,12 @@ async function getRestaurantOrders(req, res, next) {
 
 async function updateOrderStatus(req, res, next) {
   try {
-    const order = await orderService.transitionOrder(req.user, req.validatedParams.id, req.body.status);
+    const order = await orderService.transitionOrder(
+      req.user,
+      req.validatedParams.id,
+      req.body.status,
+      req.body.reason || ''
+    );
     return res.json({ order: orderService.serializeOrder(order) });
   } catch (err) {
     return next(err);

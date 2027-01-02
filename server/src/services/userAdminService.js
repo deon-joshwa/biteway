@@ -72,4 +72,40 @@ async function deleteUser(actor, userId) {
   return snapshot;
 }
 
-module.exports = { createUser, listUsers, deleteUser, serializeUser };
+async function updateUser(actor, userId, updates) {
+  if (String(actor._id) === String(userId)) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Validation failed.', [
+      'You cannot edit your own account through this endpoint.',
+    ]);
+  }
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new ApiError(404, 'NOT_FOUND', 'User not found.');
+  }
+  if (user.role === 'customer') {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Validation failed.', [
+      'This endpoint manages staff/admin accounts only.',
+    ]);
+  }
+  // Prevent self-demotion/deletion edge cases
+  if (String(actor._id) === String(userId) && updates.role && updates.role !== actor.role) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Validation failed.', [
+      'You cannot change your own role.',
+    ]);
+  }
+  // Apply updates
+  if (updates.name) user.name = updates.name;
+  if (updates.email) user.email = updates.email;
+  if (updates.phone) user.phone = updates.phone;
+  if (updates.role) user.role = updates.role;
+  if (updates.restaurantId !== undefined) user.restaurantId = updates.restaurantId;
+  if (updates.password && updates.password.length >= 8) {
+    const bcrypt = require('bcrypt');
+    const env = require('../config/env');
+    user.passwordHash = await bcrypt.hash(updates.password, env.bcryptCost);
+  }
+  await user.save();
+  return serializeUser(user);
+}
+
+module.exports = { createUser, listUsers, deleteUser, updateUser, serializeUser };
