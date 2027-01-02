@@ -54,7 +54,7 @@ export default function Admin() {
   const isAdmin = user?.role === 'admin';
   const isStaff = user?.role === 'restaurant_staff';
   const tabSegment = location.pathname.split('/')[2] || '';
-  const activeTab = ['overview', 'restaurants', 'foods', 'staff', 'orders'].includes(tabSegment)
+  const activeTab = ['overview', 'restaurants', 'foods', 'staff', 'orders', 'coupons'].includes(tabSegment)
     ? tabSegment
     : isAdmin
       ? 'overview'
@@ -93,6 +93,9 @@ export default function Admin() {
   const [ordersPage, setOrdersPage] = useState(1);
   const [ordersTotal, setOrdersTotal] = useState(0);
 const [staffNotice, setStaffNotice] = useState(null);
+  const [restaurantNotice, setRestaurantNotice] = useState(null);
+  const [foodNotice, setFoodNotice] = useState(null);
+  const [couponNotice, setCouponNotice] = useState(null);
   const [staffModalMode, setStaffModalMode] = useState('create'); // 'create' | 'edit'
   const [editingUserId, setEditingUserId] = useState(null);
   const [coupons, setCoupons] = useState([]);
@@ -174,7 +177,7 @@ const [staffNotice, setStaffNotice] = useState(null);
     e.preventDefault();
     setBusy(true);
     setMessage('');
-    setError('');
+    setCouponNotice(null);
     try {
       await (editingCouponId ? adminApi.updateCoupon(editingCouponId, couponBody()) : adminApi.createCoupon(cForm));
       setMessage(editingCouponId ? 'Coupon updated.' : 'Coupon created.');
@@ -183,7 +186,8 @@ const [staffNotice, setStaffNotice] = useState(null);
       setCForm({ code: '', description: '', discountType: 'percent', discountValue: '', maxDiscountPaise: '', minimumOrderPaise: '', expiresAt: '', restaurantId: '', isActive: true });
       await loadCoupons();
     } catch (err) {
-      setError(apiErrorText(err));
+      const e = toApiError(err);
+      setCouponNotice({ kind: 'error', text: e.message, details: e.details });
     } finally {
       setBusy(false);
     }
@@ -196,7 +200,8 @@ const [staffNotice, setStaffNotice] = useState(null);
       setMessage('Coupon deleted.');
       await loadCoupons();
     } catch (err) {
-      setError(apiErrorText(err));
+      const e = toApiError(err);
+      setCouponNotice({ kind: 'error', text: e.message, details: e.details });
     } finally {
       setBusy(false);
     }
@@ -206,6 +211,7 @@ const [staffNotice, setStaffNotice] = useState(null);
     await withBusy(
       () => adminApi.updateCoupon(c.id, { isActive: !c.isActive }),
       c.isActive ? 'Coupon deactivated.' : 'Coupon activated.',
+      setCouponNotice,
     );
   }
 
@@ -324,7 +330,7 @@ const populateUser = useCallback((u) => {
   useEffect(() => {
     if (!user || (!isAdmin && !isStaff)) return;
     const allowed = isAdmin
-      ? ['overview', 'restaurants', 'foods', 'staff', 'orders']
+      ? ['overview', 'restaurants', 'foods', 'staff', 'orders', 'coupons']
       : ['restaurants', 'foods', 'orders'];
     if (!allowed.includes(tabSegment)) {
       navigate(`/admin/${isAdmin ? 'overview' : 'restaurants'}`, { replace: true });
@@ -354,20 +360,28 @@ const populateUser = useCallback((u) => {
     );
   }
 
-  async function withBusy(fn, successMessage) {
+  async function withBusy(fn, successMessage, noticeSetter) {
     setBusy(true);
     setMessage('');
     setError('');
+    if (noticeSetter) noticeSetter(null);
     try {
       await fn();
       setMessage(successMessage);
       setRestaurantModalOpen(false);
       setFoodModalOpen(false);
       setStaffModalOpen(false);
+      setCouponModalOpen(false);
       await load();
       await loadFoods();
+      await loadCoupons();
     } catch (e) {
-      setError(toApiError(e).message);
+      const err = toApiError(e);
+      if (noticeSetter) {
+        noticeSetter({ kind: 'error', text: err.message, details: err.details });
+      } else {
+        setError(err.message);
+      }
     } finally {
       setBusy(false);
     }
@@ -634,6 +648,7 @@ const populateUser = useCallback((u) => {
                   onClick={() => {
                     setRestaurantMode('new');
                     setRForm(EMPTY_RESTAURANT);
+                    setRestaurantNotice(null);
                     setRestaurantModalOpen(true);
                   }}
                 >
@@ -671,6 +686,7 @@ const populateUser = useCallback((u) => {
                     aria-label={`Edit ${r.name}`}
                     onClick={() => {
                       populateRestaurant(r);
+                      setRestaurantNotice(null);
                       setRestaurantModalOpen(true);
                     }}
                   >
@@ -691,9 +707,16 @@ const populateUser = useCallback((u) => {
                 withBusy(
                   () => (restaurantMode === 'new' ? restaurantApi.create(restaurantBody()) : restaurantApi.update(selectedRestaurantId, restaurantBody())),
                   restaurantMode === 'new' ? 'Restaurant created.' : 'Restaurant saved.',
+                  setRestaurantNotice,
                 );
               }}
             >
+              {restaurantNotice ? (
+                <p role={restaurantNotice.kind === 'error' ? 'alert' : 'status'} className={restaurantNotice.kind === 'error' ? 'field-error' : undefined} style={{ marginBottom: 12 }}>
+                  {restaurantNotice.text}
+                  {restaurantNotice.details?.map((d, i) => <div key={i} style={{ fontSize: 13, marginTop: 4 }}>{d}</div>)}
+                </p>
+              ) : null}
               <div className="form-grid">
               <div className="field">
                 <label htmlFor="restaurant-name">Restaurant name</label>
@@ -787,6 +810,7 @@ const populateUser = useCallback((u) => {
                 className="button"
                 onClick={() => {
                   populateFood(null);
+                  setFoodNotice(null);
                   setFoodModalOpen(true);
                 }}
               >
@@ -804,9 +828,16 @@ const populateUser = useCallback((u) => {
                 withBusy(
                   () => (editingFoodId ? foodApi.update(editingFoodId, foodBody()) : foodApi.create(foodBody())),
                   editingFoodId ? 'Food saved.' : 'Food added.',
+                  setFoodNotice,
                 );
               }}
             >
+              {foodNotice ? (
+                <p role={foodNotice.kind === 'error' ? 'alert' : 'status'} className={foodNotice.kind === 'error' ? 'field-error' : undefined} style={{ marginBottom: 12 }}>
+                  {foodNotice.text}
+                  {foodNotice.details?.map((d, i) => <div key={i} style={{ fontSize: 13, marginTop: 4 }}>{d}</div>)}
+                </p>
+              ) : null}
               <div className="form-grid">
               {isAdmin ? (
                 <div className="field">
@@ -961,6 +992,7 @@ const populateUser = useCallback((u) => {
                           aria-label={`Edit ${f.name}`}
                           onClick={() => {
                             populateFood(f);
+                            setFoodNotice(null);
                             setFoodModalOpen(true);
                           }}
                         >
@@ -1034,6 +1066,7 @@ const populateUser = useCallback((u) => {
                       role: prev.role,
                       restaurantId: prev.restaurantId || restaurants[0]?.id || '',
                     }));
+                    setStaffNotice(null);
                     setStaffModalMode('create');
                     setStaffModalOpen(true);
                   }}
@@ -1201,6 +1234,7 @@ const populateUser = useCallback((u) => {
                   onClick={() => {
                     setCForm({ code: '', description: '', discountType: 'percent', discountValue: '', maxDiscountPaise: '', minimumOrderPaise: '', expiresAt: '', restaurantId: '', isActive: true });
                     setEditingCouponId(null);
+                    setCouponNotice(null);
                     setCouponModalOpen(true);
                   }}
                 >
@@ -1218,6 +1252,12 @@ const populateUser = useCallback((u) => {
                   submitCoupon();
                 }}
               >
+                {couponNotice ? (
+                  <p role={couponNotice.kind === 'error' ? 'alert' : 'status'} className={couponNotice.kind === 'error' ? 'field-error' : undefined} style={{ marginBottom: 12 }}>
+                    {couponNotice.text}
+                    {couponNotice.details?.map((d, i) => <div key={i} style={{ fontSize: 13, marginTop: 4 }}>{d}</div>)}
+                  </p>
+                ) : null}
                 <div className="form-grid">
                   <div className="field">
                     <label htmlFor="coupon-code">Code</label>
@@ -1333,6 +1373,7 @@ const populateUser = useCallback((u) => {
                                 aria-label={`Edit ${c.code}`}
                                 onClick={() => {
                                   populateCoupon(c);
+                                  setCouponNotice(null);
                                   setCouponModalOpen(true);
                                 }}
                               >

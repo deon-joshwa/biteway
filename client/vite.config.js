@@ -21,4 +21,9 @@ export default defineConfig({
     setupFiles: ['./tests/setup.js'],
     include: ['tests/**/*.test.{js,jsx}', 'src/**/*.test.{js,jsx}'],
   },
+  resolve: {
+    alias: {
+      '@': '/src',
+    },
+  },
 });
