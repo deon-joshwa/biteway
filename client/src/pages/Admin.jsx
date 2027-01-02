@@ -1029,7 +1029,11 @@ const populateUser = useCallback((u) => {
                   type="button"
                   className="button"
                   onClick={() => {
-                    setUForm(EMPTY_USER);
+                    setUForm((prev) => ({
+                      ...EMPTY_USER,
+                      role: prev.role,
+                      restaurantId: prev.restaurantId || restaurants[0]?.id || '',
+                    }));
                     setStaffModalMode('create');
                     setStaffModalOpen(true);
                   }}

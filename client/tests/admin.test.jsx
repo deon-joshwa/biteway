@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
+import { CartProvider } from '../src/context/CartContext.jsx';
 import Admin from '../src/pages/Admin.jsx';
 import { RESTAURANTS, fakeState, setSession } from './helpers/fakeApi.js';
 
@@ -10,7 +11,9 @@ function renderAdmin(email) {
   return render(
     <MemoryRouter>
       <AuthProvider>
-        <Admin />
+        <CartProvider>
+          <Admin />
+        </CartProvider>
       </AuthProvider>
     </MemoryRouter>,
   );
