@@ -24,3 +24,23 @@ export function getStats(params = {}) {
 export function deleteUser(id) {
   return apiRequest(`/api/admin/users/${id}`, { method: 'DELETE' });
 }
+
+export function updateUser(id, body) {
+  return apiRequest(`/api/admin/users/${id}`, { method: 'PATCH', body });
+}
+
+export function listCoupons(params = {}) {
+  return apiRequest(`/api/admin/coupons${qs(params)}`);
+}
+
+export function createCoupon(body) {
+  return apiRequest('/api/admin/coupons', { method: 'POST', body });
+}
+
+export function updateCoupon(id, body) {
+  return apiRequest(`/api/admin/coupons/${id}`, { method: 'PATCH', body });
+}
+
+export function deleteCoupon(id) {
+  return apiRequest(`/api/admin/coupons/${id}`, { method: 'DELETE' });
+}

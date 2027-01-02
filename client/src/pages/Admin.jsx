@@ -8,6 +8,7 @@ import * as foodApi from '../services/foodApi.js';
 import * as orderApi from '../services/orderApi.js';
 import * as adminApi from '../services/adminApi.js';
 import * as uploadApi from '../services/uploadApi.js';
+import { useCart } from '../context/CartContext.jsx';
 import SmartImage from '../components/common/SmartImage.jsx';
 import { nextStatuses, prettyStatus } from '../utils/orderStatus.js';
 import { formatPaise } from '../utils/money.js';
@@ -47,6 +48,7 @@ const EMPTY_FOOD = {
 
 export default function Admin() {
   const { user } = useAuth();
+  const { reorderFrom } = useCart();
   const location = useLocation();
   const navigate = useNavigate();
   const isAdmin = user?.role === 'admin';
@@ -90,7 +92,15 @@ export default function Admin() {
   const [usersTotal, setUsersTotal] = useState(0);
   const [ordersPage, setOrdersPage] = useState(1);
   const [ordersTotal, setOrdersTotal] = useState(0);
-  const [staffNotice, setStaffNotice] = useState(null);
+const [staffNotice, setStaffNotice] = useState(null);
+  const [staffModalMode, setStaffModalMode] = useState('create'); // 'create' | 'edit'
+  const [editingUserId, setEditingUserId] = useState(null);
+  const [coupons, setCoupons] = useState([]);
+  const [couponsPage, setCouponsPage] = useState(1);
+  const [couponsTotal, setCouponsTotal] = useState(0);
+  const [couponModalOpen, setCouponModalOpen] = useState(false);
+  const [editingCouponId, setEditingCouponId] = useState(null);
+  const [cForm, setCForm] = useState({ code: '', description: '', discountType: 'percent', discountValue: '', maxDiscountPaise: '', minimumOrderPaise: '', expiresAt: '', restaurantId: '', isActive: true });
 
   const populateRestaurant = useCallback((r) => {
     if (!r) return;
@@ -111,6 +121,94 @@ export default function Admin() {
     });
   }, []);
 
+  const loadCoupons = useCallback(async () => {
+    if (!isAdmin) return;
+    try {
+      const res = await adminApi.listCoupons({ page: couponsPage, limit: 50 });
+      setCoupons(res.data || []);
+      setCouponsTotal(res.total || 0);
+    } catch {
+      setCoupons([]);
+      setCouponsTotal(0);
+    }
+  }, [isAdmin, couponsPage]);
+
+  useEffect(() => {
+    loadCoupons();
+  }, [loadCoupons]);
+
+  const populateCoupon = useCallback((c) => {
+    setEditingCouponId(c ? c.id : null);
+    setCForm(
+      c
+        ? {
+            code: c.code,
+            description: c.description || '',
+            discountType: c.discountType,
+            discountValue: String(c.discountValue),
+            maxDiscountPaise: String(c.maxDiscountPaise ?? ''),
+            minimumOrderPaise: String(c.minimumOrderPaise ?? 0),
+            expiresAt: c.expiresAt ? c.expiresAt.split('T')[0] : '',
+            restaurantId: c.restaurantId || '',
+            isActive: c.isActive,
+          }
+        : { code: '', description: '', discountType: 'percent', discountValue: '', maxDiscountPaise: '', minimumOrderPaise: '', expiresAt: '', restaurantId: '', isActive: true },
+    );
+  }, []);
+
+  function couponBody() {
+    return {
+      code: cForm.code.trim().toUpperCase(),
+      description: cForm.description,
+      discountType: cForm.discountType,
+      discountValue: Number(cForm.discountValue),
+      maxDiscountPaise: cForm.maxDiscountPaise ? Number(cForm.maxDiscountPaise) : null,
+      minimumOrderPaise: Number(cForm.minimumOrderPaise || 0),
+      expiresAt: cForm.expiresAt ? new Date(cForm.expiresAt).toISOString() : null,
+      restaurantId: isAdmin ? (cForm.restaurantId || null) : user.restaurantId,
+      isActive: cForm.isActive,
+    };
+  }
+
+  async function submitCoupon(e) {
+    e.preventDefault();
+    setBusy(true);
+    setMessage('');
+    setError('');
+    try {
+      await (editingCouponId ? adminApi.updateCoupon(editingCouponId, couponBody()) : adminApi.createCoupon(cForm));
+      setMessage(editingCouponId ? 'Coupon updated.' : 'Coupon created.');
+      setCouponModalOpen(false);
+      setEditingCouponId(null);
+      setCForm({ code: '', description: '', discountType: 'percent', discountValue: '', maxDiscountPaise: '', minimumOrderPaise: '', expiresAt: '', restaurantId: '', isActive: true });
+      await loadCoupons();
+    } catch (err) {
+      setError(apiErrorText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeCoupon(c) {
+    setBusy(true);
+    try {
+      await adminApi.deleteCoupon(c.id);
+      setMessage('Coupon deleted.');
+      await loadCoupons();
+    } catch (err) {
+      setError(apiErrorText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleCouponStatus(c) {
+    await withBusy(
+      () => adminApi.updateCoupon(c.id, { isActive: !c.isActive }),
+      c.isActive ? 'Coupon deactivated.' : 'Coupon activated.',
+    );
+  }
+
   const populateFood = useCallback((f) => {
     setEditingFoodId(f ? f.id : null);
     setFForm(
@@ -127,6 +225,20 @@ export default function Admin() {
           }
         : EMPTY_FOOD,
     );
+  }, []);
+
+const populateUser = useCallback((u) => {
+    setUForm({
+      name: u.name,
+      email: u.email,
+      phone: u.phone,
+      role: u.role,
+      restaurantId: u.restaurantId || '',
+      password: '',
+    });
+    setEditingUserId(u.id);
+    setStaffModalMode('edit');
+    setStaffModalOpen(true);
   }, []);
 
   const load = useCallback(async () => {
@@ -306,9 +418,15 @@ export default function Admin() {
     setBusy(true);
     setStaffNotice(null);
     try {
-      await adminApi.createUser(userBody());
-      setUForm((prev) => ({ ...EMPTY_USER, role: prev.role }));
-      setStaffNotice({ kind: 'success', text: 'Staff account created.' });
+      const body = userBody();
+      if (staffModalMode === 'edit') {
+        await adminApi.updateUser(editingUserId, body);
+        setStaffNotice({ kind: 'success', text: 'Staff account updated.' });
+      } else {
+        await adminApi.createUser(userBody());
+        setStaffNotice({ kind: 'success', text: 'Staff account created.' });
+      }
+      setUForm(EMPTY_USER);
       setStaffModalOpen(false);
       await load();
     } catch (err) {
@@ -392,6 +510,11 @@ export default function Admin() {
           <NavLink className={({ isActive }) => `admin-tab${isActive ? ' active' : ''}`} to="/admin/foods">
             Foods
           </NavLink>
+          {isAdmin ? (
+            <NavLink className={({ isActive }) => `admin-tab${isActive ? ' active' : ''}`} to="/admin/coupons">
+              Coupons
+            </NavLink>
+          ) : null}
           {isAdmin ? (
             <NavLink className={({ isActive }) => `admin-tab${isActive ? ' active' : ''}`} to="/admin/staff">
               Staff
@@ -802,11 +925,7 @@ export default function Admin() {
                     ))}
                   </select>
                 </div>
-              ) : (
-                <p className="muted" style={{ marginBottom: 0 }}>
-                  {restaurants.find((r) => r.id === user.restaurantId)?.name || ''}
-                </p>
-              )}
+              ) : null}
             </div>
             <div className="table-wrap" style={{ marginTop: 12 }}>
               <table>
@@ -910,11 +1029,8 @@ export default function Admin() {
                   type="button"
                   className="button"
                   onClick={() => {
-                    setUForm((prev) => ({
-                      ...EMPTY_USER,
-                      role: prev.role,
-                      restaurantId: prev.restaurantId || restaurants[0]?.id || '',
-                    }));
+                    setUForm(EMPTY_USER);
+                    setStaffModalMode('create');
                     setStaffModalOpen(true);
                   }}
                 >
@@ -931,7 +1047,7 @@ export default function Admin() {
                   {staffNotice.text}
                 </p>
               ) : null}
-              <Modal open={staffModalOpen} onClose={() => setStaffModalOpen(false)} title="Create account">
+              <Modal open={staffModalOpen} onClose={() => setStaffModalOpen(false)} title={staffModalMode === 'edit' ? 'Edit account' : 'Create account'}>
               <form onSubmit={submitStaffAccount}>
                 <div className="form-grid" style={{ marginBottom: 14 }}>
                 <div className="field">
@@ -984,7 +1100,7 @@ export default function Admin() {
                 ) : null}
                 <div className="span-2">
                   <button type="submit" className="button" disabled={busy}>
-                    Create account
+                    {staffModalMode === 'edit' ? 'Save account' : 'Create account'}
                   </button>
                 </div>
                 </div>
@@ -1010,6 +1126,17 @@ export default function Admin() {
                         <td data-label="Role">{u.role === 'admin' ? 'Admin' : 'Restaurant staff'}</td>
                         <td data-label="Restaurant">{u.restaurantId ? restaurants.find((r) => r.id === u.restaurantId)?.name || '' : '—'}</td>
                         <td data-label="Actions">
+                          <button
+                            type="button"
+                            className="button secondary small"
+                            aria-label={`Edit ${u.email}`}
+                            onClick={() => {
+                              populateUser(u);
+                              setStaffModalOpen(true);
+                            }}
+                          >
+                            Edit
+                          </button>{' '}
                           <button
                             type="button"
                             className="button danger small"
@@ -1058,8 +1185,213 @@ export default function Admin() {
             </section>
           ) : null}
 
-          {activeTab === 'orders' ? (
-          <section className="panel" aria-labelledby="admin-orders-heading">
+          {activeTab === 'coupons' && isAdmin ? (
+            <section className="panel" aria-labelledby="admin-coupons-heading">
+              <div className="admin-section-head">
+                <h2 id="admin-coupons-heading" style={{ fontSize: 22 }}>
+                  Coupons
+                </h2>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => {
+                    setCForm({ code: '', description: '', discountType: 'percent', discountValue: '', maxDiscountPaise: '', minimumOrderPaise: '', expiresAt: '', restaurantId: '', isActive: true });
+                    setEditingCouponId(null);
+                    setCouponModalOpen(true);
+                  }}
+                >
+                  + Add coupon
+                </button>
+              </div>
+              <Modal
+                open={couponModalOpen}
+                onClose={() => { setCouponModalOpen(false); setEditingCouponId(null); setCForm({ code: '', description: '', discountType: 'percent', discountValue: '', maxDiscountPaise: '', minimumOrderPaise: '', expiresAt: '', restaurantId: '', isActive: true }); }}
+                title={editingCouponId ? 'Edit coupon' : 'Create coupon'}
+              >
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  submitCoupon();
+                }}
+              >
+                <div className="form-grid">
+                  <div className="field">
+                    <label htmlFor="coupon-code">Code</label>
+                    <input id="coupon-code" value={cForm.code} onChange={(e) => setCForm({ ...cForm, code: e.target.value.toUpperCase() })} required />
+                  </div>
+                  <div className="field span-2">
+                    <label htmlFor="coupon-description">Description</label>
+                    <textarea id="coupon-description" value={cForm.description} onChange={(e) => setCForm({ ...cForm, description: e.target.value })} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="coupon-discount-type">Discount type</label>
+                    <select id="coupon-discount-type" value={cForm.discountType} onChange={(e) => setCForm({ ...cForm, discountType: e.target.value })}>
+                      <option value="percent">Percent</option>
+                      <option value="flat">Flat amount</option>
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="coupon-discount-value">Discount value</label>
+                    <input id="coupon-discount-value" type="number" min="1" step="1" value={cForm.discountValue} onChange={(e) => setCForm({ ...cForm, discountValue: e.target.value })} required />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="coupon-max-discount">Max discount (₹)</label>
+                    <input id="coupon-max-discount" type="number" min="0" step="1" value={cForm.maxDiscountPaise} onChange={(e) => setCForm({ ...cForm, maxDiscountPaise: e.target.value })} placeholder="Optional" />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="coupon-min-order">Minimum order (₹)</label>
+                    <input id="coupon-min-order" type="number" min="0" step="1" value={cForm.minimumOrderPaise} onChange={(e) => setCForm({ ...cForm, minimumOrderPaise: e.target.value })} required />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="coupon-expires">Expires at</label>
+                    <input id="coupon-expires" type="date" value={cForm.expiresAt} onChange={(e) => setCForm({ ...cForm, expiresAt: e.target.value })} />
+                  </div>
+                  {isAdmin ? (
+                    <div className="field">
+                      <label htmlFor="coupon-restaurant">Restaurant</label>
+                      <select id="coupon-restaurant" value={cForm.restaurantId} onChange={(e) => setCForm({ ...cForm, restaurantId: e.target.value })}>
+                        <option value="">All restaurants (global)</option>
+                        {restaurants.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <div className="field">
+                      <label htmlFor="coupon-restaurant">Restaurant</label>
+                      <input type="hidden" id="coupon-restaurant" value={user.restaurantId} />
+                      <p className="muted">{restaurants.find((r) => r.id === user.restaurantId)?.name || ''}</p>
+                    </div>
+                  )}
+                  <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 0 }}>
+                    <input type="checkbox" checked={cForm.isActive} onChange={(e) => setCForm({ ...cForm, isActive: e.target.checked })} />
+                    <span>Active</span>
+                  </label>
+                  <div className="span-2">
+                    <button type="submit" className="button" disabled={busy}>
+                      {editingCouponId ? 'Save coupon' : 'Create coupon'}
+                    </button>
+                    {editingCouponId ? (
+                      <button
+                        type="button"
+                        className="button secondary"
+                        style={{ marginLeft: 8 }}
+                        onClick={() => {
+                          setCForm({ code: '', description: '', discountType: 'percent', discountValue: '', maxDiscountPaise: '', minimumOrderPaise: '', expiresAt: '', restaurantId: '', isActive: true });
+                          setEditingCouponId(null);
+                        }}
+                      >
+                        Cancel edit
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              </form>
+              </Modal>
+              {coupons.length === 0 ? (
+                <p className="muted">No coupons yet. Add your first coupon above.</p>
+              ) : (
+                <>
+                  <div className="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Code</th>
+                          <th>Description</th>
+                          <th>Type</th>
+                          <th>Value</th>
+                          <th>Max discount</th>
+                          <th>Min order</th>
+                          <th>Expires</th>
+                          <th>Restaurant</th>
+                          <th>Status</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {coupons.map((c) => (
+                          <tr key={c.id}>
+                            <td data-label="Code"><strong>{c.code}</strong></td>
+                            <td data-label="Description">{c.description || ''}</td>
+                            <td data-label="Type">{c.discountType === 'percent' ? 'Percent' : 'Flat'}</td>
+                            <td data-label="Value">{c.discountType === 'percent' ? `${c.discountValue}%` : formatPaise(c.discountValue)}</td>
+                            <td data-label="Max discount">{c.maxDiscountPaise ? formatPaise(c.maxDiscountPaise) : '—'}</td>
+                            <td data-label="Min order">{c.minimumOrderPaise > 0 ? formatPaise(c.minimumOrderPaise) : '—'}</td>
+                            <td data-label="Expires">{c.expiresAt ? new Date(c.expiresAt).toLocaleDateString('en-IN') : 'Never'}</td>
+                            <td data-label="Restaurant">{c.restaurantId ? restaurants.find((r) => r.id === c.restaurantId)?.name || '' : 'Global'}</td>
+                            <td data-label="Status"><span className={`badge ${c.isActive ? 'open' : 'closed'}`}>{c.isActive ? 'Active' : 'Inactive'}</span></td>
+                            <td data-label="Actions">
+                              <button
+                                type="button"
+                                className="button secondary small"
+                                aria-label={`Edit ${c.code}`}
+                                onClick={() => {
+                                  populateCoupon(c);
+                                  setCouponModalOpen(true);
+                                }}
+                              >
+                                Edit
+                              </button>{' '}
+                              <button
+                                type="button"
+                                className="button secondary small"
+                                aria-label={`Toggle ${c.code}`}
+                                disabled={busy}
+                                onClick={() => toggleCouponStatus(c)}
+                              >
+                                {c.isActive ? 'Deactivate' : 'Activate'}
+                              </button>{' '}
+                              <button
+                                type="button"
+                                className="button danger small"
+                                aria-label={`Delete ${c.code}`}
+                                disabled={busy}
+                                onClick={() => removeCoupon(c)}
+                              >
+                                Delete
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {couponsTotal > 50 ? (
+                      <div className="pagination-bar">
+                        <button
+                          type="button"
+                          className="button secondary small"
+                          disabled={busy || couponsPage <= 1}
+                          onClick={() => setCouponsPage((p) => Math.max(1, p - 1))}
+                        >
+                          Previous
+                        </button>
+                        <span className="page-label">
+                          Page {couponsPage} of {Math.max(1, Math.ceil(couponsTotal / 50))}
+                        </span>
+                        <button
+                          type="button"
+                          className="button secondary small"
+                          disabled={busy || couponsPage * 50 >= couponsTotal}
+                          onClick={() => setCouponsPage((p) => p + 1)}
+                        >
+                          Next
+                        </button>
+                        <span className="muted pagination-showing">Showing {coupons.length} of {couponsTotal} coupons</span>
+                      </div>
+                    ) : (
+                      <p className="muted" style={{ marginTop: 12 }}>
+                        Showing {coupons.length} of {couponsTotal} coupons
+                      </p>
+                    )}
+                    </div>
+                    </>
+              )}
+            </section>
+          ) : null}
+          {activeTab === 'orders' && (isAdmin || isStaff) ? (
+            <section className="panel" aria-labelledby="admin-orders-heading">
             <h2 id="admin-orders-heading" style={{ fontSize: 22 }}>
               Orders board
             </h2>
@@ -1123,6 +1455,7 @@ export default function Admin() {
                 <thead>
                   <tr>
                     <th>Order</th>
+                    <th>Customer</th>
                     <th>Restaurant</th>
                     <th>Items</th>
                     <th>Total</th>
@@ -1150,6 +1483,7 @@ export default function Admin() {
                           </span>
                         ) : null}
                       </td>
+                      <td data-label="Customer">{o.customerName || '—'}</td>
                       <td data-label="Restaurant">
                         {restaurants.find((r) => r.id === o.restaurantId)?.name || ''}
                       </td>
@@ -1164,7 +1498,21 @@ export default function Admin() {
                       </td>
                       <td data-label="Status">
                         {isTerminal ? (
-                          <span className={`badge ${o.status === 'DELIVERED' ? 'open' : 'closed'}`}>{prettyStatus(o.status)}</span>
+                          <>
+                            <span className={`badge ${o.status === 'DELIVERED' ? 'open' : 'closed'}`}>{prettyStatus(o.status)}</span>
+                            <button
+                              type="button"
+                              className="button secondary small"
+                              style={{ marginTop: 8 }}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                reorderFrom(o);
+                              }}
+                            >
+                              Reorder
+                            </button>
+                          </>
                         ) : (
                           <>
                             <label className="muted" htmlFor={`status-${o.id}`} style={{ display: 'block', fontSize: 13 }}>

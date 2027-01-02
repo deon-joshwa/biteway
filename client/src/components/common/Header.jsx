@@ -138,7 +138,7 @@ export default function Header() {
                   {user.role === 'admin' || user.role === 'restaurant_staff' ? (
                     <NavLink to="/admin">
                       <NavIcon path={ICONS.admin} />
-                      Admin
+                      {user.role === 'restaurant_staff' ? 'Staff' : 'Admin'}
                     </NavLink>
                   ) : null}
                   <NavLink to="/profile" className="user-pill">
@@ -152,7 +152,7 @@ export default function Header() {
                     className="button secondary small"
                     onClick={async () => {
                       await logout();
-                      navigate('/');
+                      navigate('/', { replace: true });
                     }}
                   >
                     <NavIcon path={ICONS.logout} />
