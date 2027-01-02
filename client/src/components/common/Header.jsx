@@ -151,9 +151,8 @@ export default function Header() {
                     type="button"
                     className="button secondary small"
                     onClick={async () => {
-                      // Navigate away from any protected route BEFORE auth state
-                      // clears, so ProtectedRoute never redirects us to /login.
-                      await logout(() => navigate('/', { replace: true }));
+                      await logout();
+                      navigate('/', { replace: true });
                     }}
                   >
                     <NavIcon path={ICONS.logout} />
