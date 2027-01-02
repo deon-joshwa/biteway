@@ -32,7 +32,14 @@ const updateCouponSchema = baseCouponSchema
   .partial()
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field is required.',
-  });
+  })
+  .refine(
+    (data) => data.discountType !== 'percent' || data.discountValue === undefined || data.discountValue <= 100,
+    {
+      message: 'discountValue for percent coupons must be between 1 and 100.',
+      path: ['discountValue'],
+    }
+  );
 
 const validateCouponSchema = z.object({
   code: codeSchema,

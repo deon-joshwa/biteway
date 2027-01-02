@@ -19,11 +19,18 @@
     "zod": "^3.25.28"
   },
   "devDependencies": {
+    "@babel/core": "^8.1.9",
+    "@babel/eslint-parser": "^8.1.8",
+    "@babel/eslint-plugin": "^8.1.5",
+    "@babel/plugin-syntax-jsx": "^8.1.5",
+    "@babel/preset-react": "^8.1.5",
     "@eslint/js": "^9.30.0",
     "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
+    "@typescript-eslint/parser": "^8.79.0",
     "@vitejs/plugin-react": "^4.4.1",
+    "babel-eslint": "^10.1.0",
     "eslint": "^9.30.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^5.2.0",

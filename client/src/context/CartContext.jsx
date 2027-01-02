@@ -95,6 +95,21 @@ export function CartProvider({ children }) {
     ]);
   }, []);
 
+  const reorderFrom = useCallback((order) => {
+    // Clear current cart and add all items from the order
+    const newItems = (order.items || []).map((item) => ({
+      foodId: item.foodId,
+      name: item.name,
+      price: item.unitPrice,
+      image: item.image,
+      isVeg: item.isVeg,
+      restaurantId: order.restaurantId,
+      restaurantName: order.restaurantName || null,
+      quantity: item.quantity,
+    }));
+    setItems(newItems);
+  }, []);
+
   const value = useMemo(() => {
     const count = items.reduce((sum, i) => sum + i.quantity, 0);
     const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
@@ -117,8 +132,9 @@ export function CartProvider({ children }) {
       clearCartAndAdd,
       quantityOf: (foodId) => items.find((i) => i.foodId === foodId)?.quantity,
       hasCrossRestaurantConflict,
+      reorderFrom,
     };
-  }, [items, addItem, increment, decrement, removeItem, clearCart, clearCartAndAdd]);
+  }, [items, addItem, increment, decrement, removeItem, clearCart, clearCartAndAdd, reorderFrom]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

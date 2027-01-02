@@ -20,12 +20,12 @@ export default function RestaurantDetail() {
   const [error, setError] = useState('');
   const [category, setCategory] = useState('');
   const [vegOnly, setVegOnly] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
   const [reviews, setReviews] = useState([]);
   const [eligibleOrders, setEligibleOrders] = useState([]);
   const [reviewForm, setReviewForm] = useState({ orderId: '', rating: 5, comment: '' });
   const [reviewError, setReviewError] = useState('');
   const [reviewBusy, setReviewBusy] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;

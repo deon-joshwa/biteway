@@ -41,7 +41,7 @@ async function deleteUser(req, res, next) {
 async function updateUser(req, res, next) {
   try {
     const user = await userAdminService.updateUser(req.user, req.validatedParams.id, req.body);
-    return res.json({ user: userAdminService.serializeUser(user) });
+    return res.json({ user });
   } catch (err) {
     return next(err);
   }

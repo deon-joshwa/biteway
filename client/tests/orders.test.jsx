@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Orders from '../src/pages/Orders.jsx';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
+import { CartProvider } from '../src/context/CartContext.jsx';
 import { useOrderPolling } from '../src/hooks/useOrderPolling.js';
 import * as orderApi from '../src/services/orderApi.js';
 import { RESTAURANTS, fakeState, setSession } from './helpers/fakeApi.js';
@@ -44,7 +45,9 @@ describe('Orders (F07, real API)', () => {
     render(
       <MemoryRouter>
         <AuthProvider>
-          <Orders />
+          <CartProvider>
+            <Orders />
+          </CartProvider>
         </AuthProvider>
       </MemoryRouter>,
     );
@@ -57,7 +60,18 @@ describe('Orders (F07, real API)', () => {
     fakeState.orders = [seedOrder('PLACED')];
     const spy = vi.spyOn(orderApi, 'get');
     try {
-      const { result } = renderHook(() => useOrderPolling('order-test-1', { intervalMs: 250 }));
+      const { result } = renderHook(
+        () => useOrderPolling('order-test-1', { intervalMs: 250 }),
+        { wrapper: ({ children }) => (
+          <MemoryRouter>
+            <AuthProvider>
+              <CartProvider>
+                {children}
+              </CartProvider>
+            </AuthProvider>
+          </MemoryRouter>
+        ) },
+      );
       await waitFor(() => expect(result.current.order?.status).toBe('PLACED'));
       await waitFor(() => expect(spy.mock.calls.length).toBeGreaterThanOrEqual(3), { timeout: 4000 });
 
@@ -82,7 +96,9 @@ describe('Orders (F07, real API)', () => {
     render(
       <MemoryRouter>
         <AuthProvider>
-          <Orders />
+          <CartProvider>
+            <Orders />
+          </CartProvider>
         </AuthProvider>
       </MemoryRouter>,
     );
