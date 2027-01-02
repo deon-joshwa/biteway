@@ -294,9 +294,11 @@ async function listRestaurantOrders(user, restaurantId, { status, page, limit })
   return { data: docs.map(serializeOrder), page, limit, total };
 }
 
-async function listAdminOrders({ status, from, to, page, limit }) {
+async function listAdminOrders({ status, restaurantId, q, from, to, page, limit }) {
   const filter = {};
   if (status) filter.status = status;
+  if (restaurantId) filter.restaurantId = restaurantId;
+  if (q) filter.orderNumber = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
   if (from || to) {
     filter.createdAt = {};
     if (from) filter.createdAt.$gte = from;
@@ -309,6 +311,22 @@ async function listAdminOrders({ status, from, to, page, limit }) {
   return { data: docs.map(serializeOrder), page, limit, total };
 }
 
+// "Today" for the admin board is the current calendar day in India (IST),
+// not UTC: an order at 00:30 IST belongs to that IST day even though it is
+// still the previous UTC day. Returns the [start, end) UTC instants bounding
+// the IST day containing `now`.
+function istDayRange(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const get = (type) => Number(parts.find((p) => p.type === type).value);
+  const startMs = Date.UTC(get('year'), get('month') - 1, get('day')) - (5 * 60 + 30) * 60 * 1000;
+  return { start: new Date(startMs), end: new Date(startMs + 24 * 60 * 60 * 1000) };
+}
+
 async function getAdminStats({ from, to }) {
   const rangeFilter = {};
   if (from || to) {
@@ -317,9 +335,10 @@ async function getAdminStats({ from, to }) {
     if (to) rangeFilter.createdAt.$lte = to;
   }
   const select = 'status total restaurantId';
+  const { start: istStart, end: istEnd } = istDayRange();
   const [rangeOrders, todayOrders] = await Promise.all([
     Order.find(rangeFilter).select(select).lean(),
-    Order.find({ createdAt: { $gte: new Date(new Date().setUTCHours(0, 0, 0, 0)) } })
+    Order.find({ createdAt: { $gte: istStart, $lt: istEnd } })
       .select(select)
       .lean(),
   ]);
@@ -334,10 +353,13 @@ async function getAdminStats({ from, to }) {
   const byRestaurant = new Map();
   for (const o of rangeOrders) {
     const key = String(o.restaurantId);
-    if (!byRestaurant.has(key)) byRestaurant.set(key, { restaurantId: key, orders: 0, revenuePaise: 0 });
+    if (!byRestaurant.has(key)) byRestaurant.set(key, { restaurantId: key, orders: 0, deliveredOrders: 0, revenuePaise: 0 });
     const entry = byRestaurant.get(key);
     entry.orders += 1;
-    if (o.status === 'DELIVERED') entry.revenuePaise += o.total;
+    if (o.status === 'DELIVERED') {
+      entry.deliveredOrders += 1;
+      entry.revenuePaise += o.total;
+    }
   }
   const top = [...byRestaurant.values()]
     .sort((a, b) => b.revenuePaise - a.revenuePaise || b.orders - a.orders)
@@ -377,4 +399,5 @@ module.exports = {
   listRestaurantOrders,
   listAdminOrders,
   getAdminStats,
+  istDayRange,
 };

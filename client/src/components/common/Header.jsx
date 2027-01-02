@@ -83,7 +83,10 @@ export default function Header() {
             <span className="brand-mark" aria-hidden="true">
               B
             </span>
-            Bite<span className="brand-accent">Way</span>
+            <span className="brand-word">
+              {'Bite'}
+              <span className="brand-accent">Way</span>
+            </span>
           </NavLink>
           <button
             ref={menuButtonRef}

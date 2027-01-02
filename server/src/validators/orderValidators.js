@@ -54,6 +54,8 @@ const adminOrdersQuerySchema = z.object({
   status: z
     .enum(['PLACED', 'CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'])
     .optional(),
+  restaurantId: objectIdString.optional(),
+  q: z.string().trim().max(100).optional(),
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),
   page: z.coerce.number().int().min(1).default(1),

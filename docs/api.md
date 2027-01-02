@@ -215,7 +215,7 @@ Route order matters in Express. Register these before `GET /api/orders/:id`, or 
 | GET | `/api/orders/:id` | Owner, Staff for own restaurant, or Admin | none | 200 `{ order }` | implemented |
 | GET | `/api/orders/restaurant/:restaurantId` | Staff for own restaurant, or Admin | `status`, `page`, `limit` | 200 paginated orders | implemented |
 | PATCH | `/api/orders/:id/status` | Staff for own restaurant, or Admin | `{ status }` | 200 `{ order }` | implemented |
-| GET | `/api/admin/orders` | Admin | `status`, `from`, `to`, `page`, `limit` | 200 paginated orders | implemented |
+| GET | `/api/admin/orders` | Admin | `status`, `restaurantId`, `q` (order-number search), `from`, `to`, `page`, `limit` | 200 paginated orders | implemented |
 
 ### Placing an order
 

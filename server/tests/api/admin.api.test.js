@@ -310,6 +310,22 @@ describe('GET /api/admin/orders', () => {
       .get('/api/admin/orders?from=2026-01-01T00:00:00Z&to=2026-01-02T00:00:00Z')
       .set('Cookie', cookieFor(admin));
     expect(byDate.body.data.map((o) => o.id)).toEqual([String(older._id)]);
+
+    const byRestaurant = await request(app)
+      .get(`/api/admin/orders?restaurantId=${otherRest._id}`)
+      .set('Cookie', cookieFor(admin));
+    expect(byRestaurant.body.total).toBe(1);
+    expect(byRestaurant.body.data[0].restaurantId).toBe(String(otherRest._id));
+
+    const byQuery = await request(app)
+      .get(`/api/admin/orders?q=${encodeURIComponent(older.orderNumber.slice(0, 4))}`)
+      .set('Cookie', cookieFor(admin));
+    expect(byQuery.body.data.map((o) => o.id)).toContain(String(older._id));
+
+    const noMatch = await request(app)
+      .get('/api/admin/orders?q=ZZZZ-NONE')
+      .set('Cookie', cookieFor(admin));
+    expect(noMatch.body.total).toBe(0);
   });
 
   it('forbids staff and customers', async () => {

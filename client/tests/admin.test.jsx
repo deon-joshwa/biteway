@@ -31,8 +31,14 @@ describe('Admin (F08, real API)', () => {
     expect(await screen.findByText('Staff or admin account required')).toBeInTheDocument();
   });
 
+  async function gotoTab(tabName, headingName) {
+    fireEvent.click(await screen.findByRole('link', { name: tabName }));
+    return screen.findByRole('heading', { name: headingName });
+  }
+
   it('lets an admin edit a food item and see the change in the table', async () => {
     renderAdmin('admin@example.com');
+    await gotoTab('Foods', 'Foods');
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Neer Dosa' }));
     const nameInput = screen.getByLabelText('Food name');
     fireEvent.change(nameInput, { target: { value: 'Neer Dosa Deluxe' } });
@@ -44,9 +50,11 @@ describe('Admin (F08, real API)', () => {
   it('lets an admin create a staff account for a restaurant from the board', async () => {
     renderAdmin('admin@example.com');
 
-    expect(await screen.findByRole('heading', { name: 'Staff accounts' })).toBeInTheDocument();
+    expect(await gotoTab('Staff', 'Staff accounts')).toBeInTheDocument();
     // Existing staff account from the fixtures is listed.
     expect(screen.getByText('staff@example.com')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Add staff/ }));
 
     fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'New Staff' } });
     fireEvent.change(screen.getByLabelText('Staff email'), { target: { value: 'newstaff@example.com' } });
@@ -65,7 +73,8 @@ describe('Admin (F08, real API)', () => {
 
   it('shows the backend field error inside the Staff section when validation fails', async () => {
     renderAdmin('admin@example.com');
-    expect(await screen.findByRole('heading', { name: 'Staff accounts' })).toBeInTheDocument();
+    expect(await gotoTab('Staff', 'Staff accounts')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Add staff/ }));
 
     fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Short Pw' } });
     fireEvent.change(screen.getByLabelText('Staff email'), { target: { value: 'shortpw@example.com' } });
@@ -79,6 +88,7 @@ describe('Admin (F08, real API)', () => {
 
   it('filters the foods table by search text and restaurant', async () => {
     renderAdmin('admin@example.com');
+    await gotoTab('Foods', 'Foods');
     expect(await screen.findByText('Neer Dosa')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Search foods'), { target: { value: 'biryani' } });
@@ -92,10 +102,11 @@ describe('Admin (F08, real API)', () => {
 
   it('shows a filters empty message and marks the active sub-nav section', async () => {
     renderAdmin('admin@example.com');
-    expect(await screen.findByRole('heading', { name: 'Staff accounts' })).toBeInTheDocument();
+    expect(await gotoTab('Staff', 'Staff accounts')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: 'Foods' }));
-    expect(screen.getByRole('link', { name: 'Foods' })).toHaveAttribute('aria-current', 'true');
+    // NavLink sets aria-current="page" on the active tab.
+    expect(await screen.findByRole('link', { name: 'Foods' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Orders' })).not.toHaveAttribute('aria-current');
 
     fireEvent.change(screen.getByLabelText('Search foods'), { target: { value: 'zzzz-nothing' } });
@@ -109,9 +120,55 @@ describe('Admin (F08, real API)', () => {
     expect(screen.getByText("Today's revenue")).toBeInTheDocument();
   });
 
+  it('shows the restaurants list with edit actions instead of a permanent form', async () => {
+    renderAdmin('admin@example.com');
+    await gotoTab('Restaurants', 'Restaurants');
+    expect(await screen.findByRole('button', { name: 'Edit Coastal Spice Kitchen' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /New restaurant/ })).toBeInTheDocument();
+    // The old always-on 12-field form is gone from the page surface.
+    expect(screen.queryByLabelText('Restaurant name')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Coastal Spice Kitchen' }));
+    expect(screen.getByLabelText('Restaurant name')).toHaveValue('Coastal Spice Kitchen');
+    expect(screen.queryByLabelText('Rating')).toBeNull();
+  });
+
+  it('renders a static pill (not a select) for terminal orders and hides dead pagination', async () => {
+    const coastal = RESTAURANTS.find((r) => r.name.includes('Coastal'));
+    fakeState.orders = [
+      {
+        id: 'order-terminal-1',
+        orderNumber: 'BW-TEST-1',
+        userId: 'user-1',
+        restaurantId: coastal.id,
+        items: [{ foodId: 'f1', name: 'Neer Dosa', unitPrice: 6000, quantity: 2, lineTotal: 12000 }],
+        deliveryAddress: { label: 'Home', line: '12 Lalbagh Road', city: 'Mangaluru', pincode: '575001' },
+        contactPhone: '9812345678',
+        instructions: '',
+        paymentMethod: 'COD',
+        subtotal: 12000,
+        deliveryFee: 4000,
+        tax: 600,
+        discount: 0,
+        couponCode: '',
+        total: 16600,
+        status: 'DELIVERED',
+        statusHistory: [],
+        createdAt: new Date().toISOString(),
+      },
+    ];
+    const { container } = renderAdmin('admin@example.com');
+    await gotoTab('Orders', 'Orders board');
+    expect(await screen.findByText('BW-TEST-1')).toBeInTheDocument();
+    expect(container.querySelector('td .badge')?.textContent).toMatch(/^delivered$/i);
+    expect(screen.queryByLabelText('Move to')).toBeNull();
+    expect(screen.getByText('Showing 1 of 1 orders')).toBeInTheDocument();
+    expect(screen.queryByText(/Page 1 of 1/)).toBeNull();
+  });
+
   it('uploads a food image and fills the food image URL from the response', async () => {
     const { container } = renderAdmin('admin@example.com');
-    expect(await screen.findByRole('heading', { name: 'Staff accounts' })).toBeInTheDocument();
+    await gotoTab('Foods', 'Foods');
+    fireEvent.click(await screen.findByRole('button', { name: /Add food/ }));
 
     const file = new File(['x'], 'dish.png', { type: 'image/png' });
     fireEvent.change(screen.getByLabelText('Upload food image'), { target: { files: [file] } });
