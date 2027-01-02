@@ -21,6 +21,11 @@ const vegQuerySchema = z
 
 const priceQuerySchema = z.coerce.number().int().min(0).optional();
 
+const validForCheckoutQuerySchema = z.object({
+  restaurantId: objectIdString,
+  subtotal: z.coerce.number().int().min(0),
+});
+
 module.exports = {
   objectIdString,
   idParamSchema,
@@ -29,4 +34,5 @@ module.exports = {
   limitSchema,
   vegQuerySchema,
   priceQuerySchema,
+  validForCheckoutQuerySchema,
 };

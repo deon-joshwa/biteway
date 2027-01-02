@@ -3,7 +3,7 @@ const { validate } = require('../middleware/validate');
 const { auth } = require('../middleware/auth');
 const { requireRole } = require('../middleware/requireRole');
 const { validateCouponSchema } = require('../validators/couponValidators');
-const { idParamSchema } = require('../validators/common');
+const { validForCheckoutQuerySchema } = require('../validators/common');
 const couponController = require('../controllers/couponController');
 
 const router = express.Router();
@@ -14,7 +14,7 @@ router.get(
   '/valid-for-checkout',
   auth,
   requireRole('customer'),
-  validate(idParamSchema, 'query'),
+  validate(validForCheckoutQuerySchema, 'query'),
   couponController.listValidCoupons
 );
 

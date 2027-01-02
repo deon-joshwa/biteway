@@ -99,7 +99,7 @@ export default function Home() {
           <div className="split-row">
             <PromoHero />
             <SummaryWidget
-              openCount={openRestaurants.length}
+              openCount={status === 'ready' ? openRestaurants.length : null}
               openCovers={openRestaurants.map((r) => ({ src: r.image, name: r.name }))}
             />
           </div>
