@@ -34,6 +34,7 @@ function singleImage(req, res, next) {
 const router = express.Router();
 
 router.post('/images', auth, requireRole('admin', 'restaurant_staff'), singleImage, uploadController.uploadImage);
+router.post('/images/fetch', auth, requireRole('admin', 'restaurant_staff'), uploadController.fetchImageFromUrl);
 router.get('/:id', validate(idParamSchema, 'params'), uploadController.getImage);
 
 module.exports = router;
