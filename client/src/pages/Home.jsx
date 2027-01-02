@@ -14,16 +14,19 @@ export default function Home() {
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    setStatus('loading');
+    // Don't clear restaurants on reload - keep previous data visible
+    // Only set loading if we don't have data yet
+    if (!restaurants.length) setStatus('loading');
     try {
       const res = await listRestaurants({ limit: 50 });
       setRestaurants(res.data || []);
       setStatus('ready');
     } catch (e) {
       setError(toApiError(e).message);
-      setStatus('error');
+      // Don't clear restaurants on error - keep showing what we have
+      if (!restaurants.length) setStatus('error');
     }
-  }, []);
+  }, [restaurants.length]);
 
   useEffect(() => {
     load();
