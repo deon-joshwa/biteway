@@ -10,6 +10,12 @@ import { useEffect, useId, useRef } from 'react';
 export default function Modal({ open, onClose, title, children }) {
   const titleId = useId();
   const panelRef = useRef(null);
+  // Callers pass inline onClose arrows, so the prop identity changes on every
+  // parent render (e.g. each keystroke). Keep the latest callback in a ref and
+  // depend only on `open` in the effect below, otherwise the effect re-runs
+  // per keystroke and steals focus back to the panel.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -17,7 +23,7 @@ export default function Modal({ open, onClose, title, children }) {
     document.body.classList.add('modal-open');
     panelRef.current?.focus();
     function onKeyDown(event) {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') onCloseRef.current?.();
       if (event.key === 'Tab' && panelRef.current) {
         const focusable = panelRef.current.querySelectorAll(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
@@ -41,7 +47,7 @@ export default function Modal({ open, onClose, title, children }) {
       document.body.classList.remove('modal-open');
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

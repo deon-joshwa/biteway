@@ -3,9 +3,12 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { Loading } from '../components/common/States.jsx';
 
 export default function ProtectedRoute({ children }) {
-  const { user, loading } = useAuth();
+  const { user, loading, loggingOut } = useAuth();
   const location = useLocation();
-  if (loading) {
+  // While logging out, hold this route instead of redirecting to /login: the
+  // navigate('/') transition may commit after user becomes null, and this
+  // interim render must not trip the redirect below.
+  if (loading || loggingOut) {
     return (
       <main className="page">
         <Loading label="Checking your session…" />

@@ -128,7 +128,10 @@ export default function Cart() {
             />
           </div>
           {restaurant ? (
-            <p className="muted">
+            <p
+              className={belowMinimum ? 'muted' : undefined}
+              style={belowMinimum ? undefined : { color: 'var(--leaf-dark)', fontWeight: 700, marginBottom: 0 }}
+            >
               Minimum order <span className="money">{formatPaise(restaurant.minOrder)}</span>
               {belowMinimum ? (
                 <span className="error-text" role="alert">
@@ -139,9 +142,6 @@ export default function Cart() {
                 ' — met ✓'
               )}
             </p>
-          ) : null}
-          {restaurant && !belowMinimum ? (
-            <p style={{ color: 'var(--leaf-dark)', fontWeight: 700, marginBottom: 0 }}>Minimum order met ✓</p>
           ) : null}
           <p className="muted">Delivery fee and tax are calculated at checkout — the server total is final.</p>
           <Link

@@ -181,4 +181,17 @@ describe('Admin (F08, real API)', () => {
     expect(await screen.findByText('Image uploaded.')).toBeInTheDocument();
     expect(container.querySelector('#food-image').value).toMatch(/^\/api\/uploads\/[a-f0-9]{24}$/);
   });
+
+  it('shows the staff restaurant name only once (badge pill) next to the Foods heading', async () => {
+    renderAdmin('staff@example.com');
+    await gotoTab('Foods', 'Foods');
+
+    const staffUser = fakeState.users.find((u) => u.email === 'staff@example.com');
+    const ownRestaurant = RESTAURANTS.find((r) => r.id === staffUser.restaurantId);
+    const heading = screen.getByRole('heading', { name: 'Foods' });
+    const headRow = heading.closest('.admin-section-head');
+    expect(headRow).not.toBeNull();
+    expect(headRow.querySelector('.badge.open')?.textContent).toBe(ownRestaurant.name);
+    expect(headRow.textContent.split(ownRestaurant.name).length - 1).toBe(1);
+  });
 });
