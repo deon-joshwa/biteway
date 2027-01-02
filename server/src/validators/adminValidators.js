@@ -46,6 +46,7 @@ const updateUserSchema = z
 
 const adminUsersQuerySchema = z.object({
   role: z.enum(['restaurant_staff', 'admin']).optional(),
+  q: z.string().trim().max(100).optional(),
   page: pageSchema,
   limit: limitSchema,
 });

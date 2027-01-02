@@ -188,6 +188,7 @@ async function createOrder(user, payload) {
   const orderFields = {
     userId: user._id,
     restaurantId: restaurant._id,
+    restaurantName: restaurant.name,
     items: pricing.lines,
     deliveryAddress: parsedAddress.data,
     contactPhone: payload.contactPhone,
@@ -257,8 +258,9 @@ async function getOrderForUser(user, orderId) {
   return { ...serializeOrder(order), restaurantName: restaurant?.name || '' };
 }
 
-async function listMyOrders(user, { page, limit }) {
+async function listMyOrders(user, { page, limit, status }) {
   const filter = { userId: user._id };
+  if (status) filter.status = status;
   const [docs, total] = await Promise.all([
     Order.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Order.countDocuments(filter),

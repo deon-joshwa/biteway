@@ -38,12 +38,19 @@ async function createUser({ name, email, password, phone, role, restaurantId }) 
   return user;
 }
 
-async function listUsers({ role, page, limit }) {
+async function listUsers({ role, q, page, limit }) {
   const filter = {};
   if (role) {
     filter.role = role;
   } else {
     filter.role = { $in: ['restaurant_staff', 'admin'] };
+  }
+  if (q) {
+    const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [
+      { name: regex },
+      { email: regex },
+    ];
   }
   const [docs, total] = await Promise.all([
     User.find(filter).sort({ name: 1 }).skip((page - 1) * limit).limit(limit).lean(),

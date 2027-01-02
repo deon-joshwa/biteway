@@ -72,7 +72,7 @@ const createFoodSchema = z.object({
   name: z.string().trim().min(1).max(100),
   description: z.string().trim().min(1).max(500),
   category: z.string().trim().min(1).max(50),
-  price: z.number().int().min(0),
+  price: z.number().int().min(1),
   image: imageUrlSchema,
   isVeg: z.boolean(),
   isAvailable: z.boolean().optional(),
