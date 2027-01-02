@@ -6,6 +6,7 @@ const { idParamSchema } = require('../validators/common');
 const { adminOrdersQuerySchema } = require('../validators/orderValidators');
 const {
   createUserSchema,
+  updateUserSchema,
   adminUsersQuerySchema,
   statsQuerySchema,
 } = require('../validators/adminValidators');
@@ -45,6 +46,14 @@ router.delete(
   requireRole('admin'),
   validate(idParamSchema, 'params'),
   adminController.deleteUser
+);
+router.patch(
+  '/users/:id',
+  auth,
+  requireRole('admin'),
+  validate(idParamSchema, 'params'),
+  validate(updateUserSchema),
+  adminController.updateUser
 );
 
 router.get('/stats', auth, requireRole('admin'), validate(statsQuerySchema, 'query'), adminController.getAdminStats);

@@ -69,6 +69,7 @@ const adminOrdersQuerySchema = z.object({
 
 const statusTransitionSchema = z.object({
   status: z.enum(['PLACED', 'CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED']),
+  reason: z.string().max(200).optional(),
 });
 
 module.exports = {

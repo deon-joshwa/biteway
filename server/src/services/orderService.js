@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Restaurant = require('../models/Restaurant');
 const Food = require('../models/Food');
 const Order = require('../models/Order');
+const User = require('../models/User');
 const env = require('../config/env');
 const { calculatePricing } = require('./pricing');
 const couponService = require('./couponService');
@@ -138,6 +139,7 @@ function serializeOrder(doc) {
       status: entry.status,
       at: entry.at instanceof Date ? entry.at.toISOString() : entry.at,
       by: String(entry.by),
+      reason: entry.reason || '',
     })),
     createdAt: plain.createdAt instanceof Date ? plain.createdAt.toISOString() : plain.createdAt,
   };
@@ -228,16 +230,20 @@ function assertCanViewOrder(user, order) {
 
 // Batch-lookup restaurant names so every order payload carries a real
 // restaurantName (direct loads/refreshes must not fall back to "Restaurant").
+// Batch-lookup both restaurant and customer names for order payloads.
 async function serializeOrders(docs) {
-  const ids = [...new Set(docs.map((d) => String(d.restaurantId)))];
-  const nameById = new Map();
-  if (ids.length) {
-    const restaurants = await Restaurant.find({ _id: { $in: ids } }).select('name').lean();
-    for (const r of restaurants) nameById.set(String(r._id), r.name);
-  }
+  const restIds = [...new Set(docs.map((d) => String(d.restaurantId)))];
+  const userIds = [...new Set(docs.map((d) => String(d.userId)))];
+  const [restaurants, users] = await Promise.all([
+    Restaurant.find({ _id: { $in: restIds } }).select('name').lean(),
+    User.find({ _id: { $in: userIds } }).select('name').lean(),
+  ]);
+  const restById = new Map(restaurants.map((r) => [String(r._id), r.name]));
+  const userById = new Map(users.map((u) => [String(u._id), u.name]));
   return docs.map((d) => ({
     ...serializeOrder(d),
-    restaurantName: nameById.get(String(d.restaurantId)) || '',
+    restaurantName: restById.get(String(d.restaurantId)) || '',
+    customerName: userById.get(String(d.userId)) || '',
   }));
 }
 
@@ -260,7 +266,7 @@ async function listMyOrders(user, { page, limit }) {
   return { data: await serializeOrders(docs), page, limit, total };
 }
 
-async function transitionOrder(user, orderId, targetStatus) {
+async function transitionOrder(user, orderId, targetStatus, reason = '') {
   const order = await Order.findById(orderId);
   if (!order) {
     throw new ApiError(404, 'NOT_FOUND', 'Order not found.');
@@ -288,7 +294,7 @@ async function transitionOrder(user, orderId, targetStatus) {
   }
 
   order.status = targetStatus;
-  order.statusHistory.push({ status: targetStatus, at: new Date(), by: user._id });
+  order.statusHistory.push({ status: targetStatus, at: new Date(), by: user._id, reason });
   await order.save();
   return order;
 }
