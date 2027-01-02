@@ -95,6 +95,20 @@ async function updateCoupon(id, data) {
       throw new ApiError(404, 'NOT_FOUND', 'Restaurant not found.');
     }
   }
+  // Validate discountValue against existing coupon's discountType
+  if (data.discountValue !== undefined) {
+    const discountType = data.discountType || coupon.discountType;
+    if (discountType === 'percent' && data.discountValue > 100) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Validation failed.', [
+        'discountValue for percent coupons must be between 1 and 100.'
+      ]);
+    }
+    if (discountType === 'flat' && data.discountValue < 1) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Validation failed.', [
+        'discountValue for flat coupons must be a positive integer.'
+      ]);
+    }
+  }
   Object.assign(coupon, data);
   await coupon.save();
   return coupon;

@@ -137,7 +137,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        {['overview', 'restaurants', 'foods', 'staff', 'orders'].map((tab) => (
+        {['overview', 'restaurants', 'foods', 'staff', 'orders', 'coupons'].map((tab) => (
           <Route
             key={tab}
             path={`/admin/${tab}`}

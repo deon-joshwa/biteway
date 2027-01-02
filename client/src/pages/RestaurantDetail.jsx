@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import FoodRow from '../components/food/FoodRow.jsx';
 import SmartImage from '../components/common/SmartImage.jsx';
@@ -26,11 +26,13 @@ export default function RestaurantDetail() {
   const [reviewError, setReviewError] = useState('');
   const [reviewBusy, setReviewBusy] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const hasLoadedRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      setStatus('loading');
+      // Only show loading if we don't have data yet
+      if (!hasLoadedRef.current) setStatus('loading');
       try {
         const [{ restaurant: r }, menu, reviewsRes] = await Promise.all([
           getRestaurant(id),
@@ -43,6 +45,7 @@ export default function RestaurantDetail() {
         setFoods(menu.data || []);
         setCategories([...new Set((menu.data || []).map((f) => f.category))]);
         setStatus('ready');
+        hasLoadedRef.current = true;
       } catch (e) {
         if (!cancelled) {
           setError(toApiError(e, 'Restaurant not found.').message);

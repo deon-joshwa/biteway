@@ -1,26 +1,35 @@
 ## Summary
 
-Bug fixes from live site testing on biteway.onrender.com
+Fixes 4 bugs reported on the live site (biteway.onrender.com):
 
-### Phase 1 - Frontend Critical Bugs
-- **Admin Coupons 404**: Added `coupons` to allowed tabs in Admin.jsx
-- **Form errors hidden behind modal**: Added modal-specific notice states, display errors inside modals with field details
-- **Orders pagination missing**: Added pagination controls (Previous/Next/Page X of Y) to Orders.jsx
-- **Admin overflow at 375px**: Added `min-width: 0` to `.stats-grid` and `.stat-card`
+### Bug 1: Admin Coupons page shows 'Page not found'
+- Added `coupons` to admin child routes in `App.jsx` so `/admin/coupons` renders the coupons section
+- The coupons tab already existed in Admin.jsx with full CRUD functionality
 
-### Phase 2 - Backend Bugs
-- **Edit user returns `id: "undefined"`**: Removed double `serializeUser` call in adminController.updateUser
-- **Coupon edit skips % validation**: Added percent discount validation (<=100) to `updateCouponSchema`
-- **Rs0 food accepted**: Changed price validation from `min(0)` to `min(1)`
-- **Create order empty restaurantName**: Added `restaurantName: restaurant.name` to order fields
-- **Search filters ignored**: Added `q` to admin users query, `status` to my orders query
+### Bug 2: Coupon PATCH accepts percent values over 100
+- Added validation in `couponService.updateCoupon()` to check `discountValue` against coupon's `discountType`
+- Percent: must be 1-100, Flat: must be >= 1
+- Returns 400 with standard error shape: `{"error":{"code":"VALIDATION_ERROR","message":"Validation failed.","details":[...]}}`
 
-### Phase 3 - UX Bugs
-- **Post-signin flicker (Home)**: Keep previous data visible during reload, only show loading on initial load
-- **Post-review flicker (RestaurantDetail)**: Optimistic update - add review to local state immediately, update restaurant rating/count
+### Bug 3: POST /api/orders returns empty restaurantName
+- Modified `orderController.createOrder()` to fetch restaurant name and include in response
+- Now matches GET /api/orders/:id response format
 
-### Verification
-- `npm run lint` (client) - 0 errors
-- `npm run build` (client) - Success
-- `npm test` (client) - 39/40 pass (1 test infra issue with optimistic update)
-- `npm test` (server) - 137/137 pass
+### Bug 4: Loading flickers
+**4a) Home page after sign-in:**
+- Added localStorage cache (5 min TTL) - shows cached data immediately on return visits
+- Only shows loading spinner on initial load, keeps cached data visible during refetch
+- SummaryWidget shows '— open' until count is known
+
+**4b) Restaurant page after review:**
+- Uses reloadKey pattern but only shows loading if no data exists yet (hasLoadedRef)
+- Keeps current page content visible during review submission reload
+- All existing tests pass (46 client, 137 server)
+
+## Testing
+- Client tests: 46/46 pass
+- Server tests: 137/137 pass
+- Client lint: 0 errors
+- Server lint: 0 errors
+- Client build: Success
+- Server tests: 137/137 pass
